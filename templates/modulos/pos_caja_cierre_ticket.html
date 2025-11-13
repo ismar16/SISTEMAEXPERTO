@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Ticket de cierre{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <h2 class="mb-0">Ticket de cierre de caja</h2>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <p><strong>Caja:</strong> {{ sesion.id }}</p>
+    <p><strong>Vendedor:</strong> {{ sesion.vendedor.username }}</p>
+<p><strong>Monto inicial:</strong> C$ {{ monto_inicial }}</p>
+<p><strong>Ventas efectivo:</strong> C$ {{ ventas_efectivo }}</p>
+<p><strong>Ingresos efectivo:</strong> C$ {{ ingresos_efectivo }}</p>
+<p><strong>Retiros efectivo:</strong> C$ {{ retiros_efectivo }}</p>
+<p><strong>Total calculado:</strong> C$ {{ total_calculado }}</p>
+<p><strong>Total contado:</strong> C$ {{ total_contado }}</p>
+<p><strong>Diferencia:</strong> C$ {{ diferencia }}</p>
+    <a href="{% url 'pos_home' %}" class="btn btn-outline-secondary">Volver a POS</a>
+  </div>
+</div>
+{% endblock %}

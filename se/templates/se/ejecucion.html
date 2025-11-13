@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Sistema Experto - Ejecución{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-3">
+  <h2 class="mb-0">Ejecución - {{ dominio }}</h2>
+  <a href="{% url 'se_dashboard' %}" class="btn btn-outline-secondary btn-sm ms-3">Volver</a>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h5 class="card-title">Recomendaciones</h5>
+    {% if recomendaciones %}
+    <ul class="list-group">
+      {% for rec in recomendaciones %}
+      <li class="list-group-item">
+        <strong>{{ rec.titulo }}</strong><br>
+        <span class="text-muted">{{ rec.detalle }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-muted">Aún no hay recomendaciones. Pronto se integrará el motor de reglas de Inventario.</p>
+    {% endif %}
+  </div>
+  
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% for a in articulos %}
+<tr>
+  <td>{{ a.id }}</td>
+  <td>{{ a.imei_1 }}</td>
+  <td>{{ a.imei_2 }}</td>
+  <td>{{ a.color }}</td>
+  <td class="text-center">
+    <button type="button" class="btn btn-outline-primary btn-sm"
+            onclick="agregarArticuloSerializado({{ a.id }}, '{{ a.imei_1|default_if_none:'' }}')">Agregar</button>
+  </td>
+</tr>
+{% empty %}
+<tr>
+  <td colspan="5" class="text-center text-muted">Sin artículos disponibles</td>
+</tr>
+{% endfor %}

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Sistema Experto - Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-3">
+  <h2 class="mb-0">Sistema Experto</h2>
+  <span class="badge bg-secondary ms-3">Estado: {{ engine_status }}</span>
+  <div class="ms-auto d-flex gap-2">
+    <a href="{% url 'se_ejecucion' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-play-circle"></i> Ejecutar Inventario
+    </a>
+    <a href="{% url 'se_ejecucion_taller' %}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-tools"></i> Ejecutar Taller
+    </a>
+    <a href="{% url 'se_ejecucion_ventas' %}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-cart-check"></i> Ejecutar Ventas
+    </a>
+  </div>
+  
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-lg-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <h5 class="card-title">Dominios</h5>
+        <ul class="list-group list-group-flush">
+          {% for d in domains %}
+          <li class="list-group-item d-flex align-items-center">
+            <span class="me-2"><i class="bi bi-grid"></i></span>
+            <span>{{ d.label }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-8">
+    <div class="card h-100">
+      <div class="card-body">
+        <h5 class="card-title">Qué puedes hacer</h5>
+        <ul>
+          <li>Explorar reglas y conocimiento del dominio.</li>
+          <li>Ejecutar recomendaciones para Inventario.</li>
+          <li>Ver trazas y explicación de inferencias.</li>
+        </ul>
+        <div class="mt-3">
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary" href="{% url 'se_ejecucion' %}">
+              <i class="bi bi-clipboard-check"></i> Ejecutar Inventario
+            </a>
+            <a class="btn btn-outline-primary" href="{% url 'se_ejecucion_taller' %}">
+              <i class="bi bi-tools"></i> Ejecutar Taller
+            </a>
+            <a class="btn btn-outline-primary" href="{% url 'se_ejecucion_ventas' %}">
+              <i class="bi bi-cart-check"></i> Ejecutar Ventas
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

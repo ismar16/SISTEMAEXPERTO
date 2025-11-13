@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Inventario{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Inventario</h2>
+  <div>
+    <a href="{% url 'inventario_productos' %}" class="btn btn-outline-success">Ver productos</a>
+    <a href="{% url 'inventario_producto_nuevo' %}" class="btn btn-success">Nuevo producto</a>
+  </div>
+  </div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-3">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <div class="text-muted">Productos totales</div>
+        <div class="h4 mb-0">{{ productos_total }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-3">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <div class="text-muted">Bajo stock (≤5)</div>
+        <div class="h4 mb-0">{{ stock_bajo }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-success text-white">Productos</div>
+      <div class="card-body">
+        <form class="row g-2 mb-3" hx-get="{% url 'inventario_buscar_productos' %}" hx-target="#productos-tbody" hx-trigger="change, keyup delay:300ms">
+          <input type="hidden" name="readonly" value="1">
+          <div class="col-12 col-md-4">
+            <input type="text" name="sku" class="form-control" placeholder="SKU">
+          </div>
+          <div class="col-12 col-md-4">
+            <input type="text" name="nombre" class="form-control" placeholder="Nombre">
+          </div>
+          <div class="col-12 col-md-4">
+            <input type="text" name="marca" class="form-control" placeholder="Marca">
+          </div>
+          <!-- Filtro de condición eliminado por nuevo esquema de ArtículoInventario -->
+          <div class="col-12 col-md-4">
+            <select name="categoria" class="form-select">
+              <option value="">Categoría</option>
+              {% for categoria in categorias %}
+                <option value="{{ categoria.id }}">{{ categoria.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </form>
+
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle">
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Nombre</th>
+                <th>Marca</th>
+                <th>Precio</th>
+                <th>Stock</th>
+                <th>Categoría</th>
+              </tr>
+            </thead>
+            <tbody id="productos-tbody">
+              {% include 'modulos/inventario_productos_tbody.html' with productos=productos readonly=True %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-success text-white">Movimientos recientes (Kardex)</div>
+      <ul class="list-group list-group-flush">
+        {% for mov in movimientos_recientes %}
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between">
+              <span class="fw-medium">{{ mov.producto.nombre }}</span>
+              <span class="text-muted">{{ mov.fecha|date:"Y-m-d H:i" }}</span>
+            </div>
+            <div class="small text-muted">{{ mov.get_tipo_display }} · Cant.: {{ mov.cantidad }}</div>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted">Sin movimientos</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

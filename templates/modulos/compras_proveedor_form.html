@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Nuevo Proveedor{% endblock %}
+
+{% block content %}
+<h2 class="mb-3">Nuevo Proveedor</h2>
+<form method="post" class="card p-3">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="d-flex justify-content-end gap-2">
+    <a href="{% url 'compras_proveedores' %}" class="btn btn-outline-secondary">Cancelar</a>
+    <button type="submit" class="btn btn-primary">Guardar</button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% for o in ordenes %}
+  <tr>
+    <td class="text-muted">{{ o.id }}</td>
+    <td>{{ o.fecha_creacion|date:"Y-m-d H:i" }}</td>
+    <td>{{ o.proveedor.nombre }}</td>
+    <td>{{ o.get_estado_display }}</td>
+  <td class="text-end">C$ {{ o.subtotal }}</td>
+  <td class="text-end">C$ {{ o.impuestos }}</td>
+  <td class="text-end">C$ {{ o.total }}</td>
+    <td>
+      <a href="{% url 'compras_orden_editar' o.id %}" class="btn btn-sm btn-outline-primary me-1">Editar</a>
+      {% if o.estado == 'recibida' and not o.facturada_en_caja %}
+        <a href="{% url 'compras_orden_facturar' o.id %}" class="btn btn-sm btn-outline-success">Facturar</a>
+      {% elif o.facturada_en_caja %}
+        <span class="badge text-bg-success">Facturada</span>
+      {% endif %}
+    </td>
+  </tr>
+{% empty %}
+  <tr>
+    <td colspan="8" class="text-muted">Sin órdenes</td>
+  </tr>
+{% endfor %}

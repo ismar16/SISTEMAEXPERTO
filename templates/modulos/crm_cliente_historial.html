@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Historial del cliente{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Historial del cliente</h2>
+  <a href="{% url 'crm_clientes' %}" class="btn btn-outline-secondary">Volver</a>
+</div>
+
+{% if cliente %}
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <h5 class="card-title mb-2">{{ cliente.nombre }}</h5>
+      <div class="row g-2">
+        <div class="col-12 col-md-3"><small class="text-muted">Teléfono</small><div>{{ cliente.telefono }}</div></div>
+        <div class="col-12 col-md-3"><small class="text-muted">Email</small><div>{{ cliente.email }}</div></div>
+        <div class="col-12 col-md-3"><small class="text-muted">DNI/RUC</small><div>{{ cliente.dni_ruc }}</div></div>
+        <div class="col-12 col-md-3"><small class="text-muted">Dirección</small><div>{{ cliente.direccion }}</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body">
+          <h5 class="card-title">Órdenes de servicio</h5>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Fecha</th>
+                  <th>Equipo</th>
+                  <th>Estado</th>
+                  <th class="text-end">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for o in ordenes %}
+                  <tr>
+                    <td class="text-muted"><a href="{% url 'taller_orden_detalle' o.id %}">OT #{{ o.id }}</a></td>
+                    <td>{{ o.fecha_ingreso|date:"Y-m-d H:i" }}</td>
+                    <td>{{ o.equipo_tipo }} {{ o.marca }} {{ o.modelo }}</td>
+                    <td>{{ o.get_estado_display }}</td>
+  <td class="text-end">C$ {{ o.total }}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="5" class="text-muted">Sin órdenes</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body">
+          <h5 class="card-title">Ventas POS</h5>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Fecha</th>
+                  <th class="text-end">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for v in ventas %}
+                  <tr>
+                    <td class="text-muted"><a href="{% url 'pos_venta_detalle' v.id %}">Venta #{{ v.id }}</a></td>
+                    <td>{{ v.fecha|date:"Y-m-d H:i" }}</td>
+  <td class="text-end">C$ {{ v.total }}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="3" class="text-muted">Sin ventas</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="alert alert-warning">Cliente no encontrado.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,2242 @@
+[
+{
+  "model": "admin.logentry",
+  "pk": 1,
+  "fields": {
+    "action_time": "2025-11-05T22:00:27.966Z",
+    "user": 1,
+    "content_type": 20,
+    "object_id": "1",
+    "object_repr": "admin (admin)",
+    "action_flag": 1,
+    "change_message": "[{\"added\": {}}]"
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 1,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$a3wrdohkbHb7ggqBDqQHZC$9JnddGwze/vrRdsYPCsSSJJJisVOmbi+CSbkaDmWecQ=",
+    "last_login": "2025-11-06T17:41:12.261Z",
+    "is_superuser": true,
+    "username": "admin",
+    "first_name": "Oscar",
+    "last_name": "Sanchez",
+    "email": "admin@example.com",
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2025-10-30T03:48:20.819Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 2,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$boaTPgiulDWACiND1YyvHd$57IjW/fYQtPrz4wl3B4MP42J71q7qr8alSvlFPIo2/k=",
+    "last_login": "2025-11-06T06:23:27.371Z",
+    "is_superuser": false,
+    "username": "tecnico1",
+    "first_name": "Jorge",
+    "last_name": "Espinoza",
+    "email": "jorge@gmail.com",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-11-05T22:01:31.576Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 3,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$Se5eBi9b7TDI3e6stzblJ8$9WBWOqAwaKOFwWNdt/HtBbI5BNumXThLOsqBUMzQsUs=",
+    "last_login": "2025-11-06T17:40:42.054Z",
+    "is_superuser": false,
+    "username": "vendedor1",
+    "first_name": "Michael",
+    "last_name": "Tellez",
+    "email": "tellez@gmail.com",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-11-06T02:18:53.519Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "sessions.session",
+  "pk": "4yglvcf92dd2pmxideh4sfy79yxosiuz",
+  "fields": {
+    "session_data": ".eJxVjDsOwjAQBe_iGlnehfhDSc8ZrLV3wQFkS3FSIe5OIqWA9s3Me6tIy1zi0mWKI6uzAnX43RLlp9QN8IPqvenc6jyNSW-K3mnX18byuuzu30GhXtY6oDgvQyBr6YYYGIJHQ37IRyJrMGACCz5ZJnbgDJycBUoJA6yqgPp8AcfXNws:1vH3yy:kWPHhryulrUrBKosPavaZiCe08fq9DQ6UkQiE_RM6kg",
+    "expire_date": "2025-11-20T17:41:12.267Z"
+  }
+},
+{
+  "model": "sessions.session",
+  "pk": "6vuyol2jqioo6esyrmywoq5dsowd6ina",
+  "fields": {
+    "session_data": ".eJxVjDsOwjAQBe_iGlnehfhDSc8ZrLV3wQFkS3FSIe5OIqWA9s3Me6tIy1zi0mWKI6uzAnX43RLlp9QN8IPqvenc6jyNSW-K3mnX18byuuzu30GhXtY6oDgvQyBr6YYYGIJHQ37IRyJrMGACCz5ZJnbgDJycBUoJA6yqgPp8AcfXNws:1vGrv8:PRMPbVyPf2s7Je6ZCzeukVBhzyxLUgWCWkzxRSzMue4",
+    "expire_date": "2025-11-20T04:48:26.943Z"
+  }
+},
+{
+  "model": "sessions.session",
+  "pk": "goe1wtpmvp4xfks524k188qoduhhvhrg",
+  "fields": {
+    "session_data": ".eJxVjDsOwjAQBe_iGlnehfhDSc8ZrLV3wQFkS3FSIe5OIqWA9s3Me6tIy1zi0mWKI6uzAnX43RLlp9QN8IPqvenc6jyNSW-K3mnX18byuuzu30GhXtY6oDgvQyBr6YYYGIJHQ37IRyJrMGACCz5ZJnbgDJycBUoJA6yqgPp8AcfXNws:1vGrEF:-YBR4JqgIdDmn75vQ_KVHOS4XWDqXklCqhVyKovSdh4",
+    "expire_date": "2025-11-20T04:04:07.998Z"
+  }
+},
+{
+  "model": "inventario.categoria",
+  "pk": 1,
+  "fields": {
+    "nombre": "TelΘfono",
+    "descripcion": "Esta es la categorφa de productos que son telΘfonos"
+  }
+},
+{
+  "model": "inventario.categoria",
+  "pk": 2,
+  "fields": {
+    "nombre": "Repuesto",
+    "descripcion": "Repuestos para telefonos samsung s25"
+  }
+},
+{
+  "model": "inventario.categoria",
+  "pk": 3,
+  "fields": {
+    "nombre": "Accesorios",
+    "descripcion": ""
+  }
+},
+{
+  "model": "inventario.producto",
+  "pk": 1,
+  "fields": {
+    "sku": "236154",
+    "nombre": "Laptop Acer",
+    "descripcion": "",
+    "marca": "Acer",
+    "modelo": "Nitro V",
+    "numero_serie": "123456",
+    "imei": "1561",
+    "costo_adquisicion": "10000.00",
+    "precio_venta": "15000.00",
+    "stock": 0,
+    "tipo": "telefono",
+    "condicion": "nuevo",
+    "categoria": 1,
+    "fecha_creacion": "2025-11-05T04:24:38.461Z",
+    "fecha_actualizacion": "2025-11-06T06:30:04.742Z"
+  }
+},
+{
+  "model": "inventario.producto",
+  "pk": 2,
+  "fields": {
+    "sku": "236155",
+    "nombre": "Sansung Galaxy S25",
+    "descripcion": "scf",
+    "marca": "Sansumg",
+    "modelo": "S25",
+    "numero_serie": "123456",
+    "imei": "1561",
+    "costo_adquisicion": "5000.00",
+    "precio_venta": "7000.00",
+    "stock": 2,
+    "tipo": "repuesto",
+    "condicion": "nuevo",
+    "categoria": 1,
+    "fecha_creacion": "2025-11-05T04:30:07.446Z",
+    "fecha_actualizacion": "2025-11-06T15:19:15.303Z"
+  }
+},
+{
+  "model": "inventario.producto",
+  "pk": 3,
+  "fields": {
+    "sku": "1001",
+    "nombre": "Pantalla samsung s25",
+    "descripcion": "Pantallas para repuestos de telefonos sansung exclusivamente para s25",
+    "marca": "Sansumg",
+    "modelo": "S25",
+    "numero_serie": "",
+    "imei": "",
+    "costo_adquisicion": "100.00",
+    "precio_venta": "120.00",
+    "stock": 43,
+    "tipo": "repuesto",
+    "condicion": "nuevo",
+    "categoria": 2,
+    "fecha_creacion": "2025-11-05T05:22:02.365Z",
+    "fecha_actualizacion": "2025-11-06T17:30:33.017Z"
+  }
+},
+{
+  "model": "inventario.producto",
+  "pk": 4,
+  "fields": {
+    "sku": "1002",
+    "nombre": "Vitamina C 1000mg",
+    "descripcion": "",
+    "marca": "Xiomi",
+    "modelo": "Nitro V",
+    "numero_serie": "41456",
+    "imei": "152634",
+    "costo_adquisicion": "160.00",
+    "precio_venta": "200.00",
+    "stock": 4,
+    "tipo": "repuesto",
+    "condicion": "usado",
+    "categoria": 2,
+    "fecha_creacion": "2025-11-05T20:25:58.929Z",
+    "fecha_actualizacion": "2025-11-05T21:40:21.129Z"
+  }
+},
+{
+  "model": "inventario.producto",
+  "pk": 5,
+  "fields": {
+    "sku": "1003",
+    "nombre": "Sansun galaxy a10",
+    "descripcion": "",
+    "marca": "Sansumg",
+    "modelo": "A10",
+    "numero_serie": "41456",
+    "imei": "1561",
+    "costo_adquisicion": "600.00",
+    "precio_venta": "800.00",
+    "stock": 10,
+    "tipo": "accesorio",
+    "condicion": "nuevo",
+    "categoria": 1,
+    "fecha_creacion": "2025-11-05T20:51:02.739Z",
+    "fecha_actualizacion": "2025-11-05T21:53:44.644Z"
+  }
+},
+{
+  "model": "inventario.producto",
+  "pk": 6,
+  "fields": {
+    "sku": "1006",
+    "nombre": "Infinix Hot 40 Pro",
+    "descripcion": "Infinix hot 40 pro con 128 GB de almacenamiento y 24 RAM",
+    "marca": "Infinix",
+    "modelo": "Hot 4o Pro",
+    "numero_serie": "41456",
+    "imei": "152635",
+    "costo_adquisicion": "1500.00",
+    "precio_venta": "200.00",
+    "stock": 8,
+    "tipo": "accesorio",
+    "condicion": "nuevo",
+    "categoria": 1,
+    "fecha_creacion": "2025-11-06T02:31:44.364Z",
+    "fecha_actualizacion": "2025-11-06T16:37:16.107Z"
+  }
+},
+{
+  "model": "inventario.producto",
+  "pk": 7,
+  "fields": {
+    "sku": "SKU-20251105-2457",
+    "nombre": "Iphone 17 pro",
+    "descripcion": "",
+    "marca": "Iphone",
+    "modelo": "17",
+    "numero_serie": "123456",
+    "imei": "2563",
+    "costo_adquisicion": "25000.00",
+    "precio_venta": "30000.00",
+    "stock": 0,
+    "tipo": "accesorio",
+    "condicion": "nuevo",
+    "categoria": 1,
+    "fecha_creacion": "2025-11-06T02:43:13.953Z",
+    "fecha_actualizacion": "2025-11-06T15:19:15.281Z"
+  }
+},
+{
+  "model": "inventario.producto",
+  "pk": 8,
+  "fields": {
+    "sku": "SKU-20251105-6229",
+    "nombre": "Protectores de pantalla i17",
+    "descripcion": "Protector de pantalla para iphone 17 pro de diferentes colores",
+    "marca": "",
+    "modelo": "",
+    "numero_serie": "",
+    "imei": "",
+    "costo_adquisicion": "60.00",
+    "precio_venta": "120.00",
+    "stock": 107,
+    "tipo": "accesorio",
+    "condicion": "nuevo",
+    "categoria": 3,
+    "fecha_creacion": "2025-11-06T05:19:45.408Z",
+    "fecha_actualizacion": "2025-11-06T15:15:34.816Z"
+  }
+},
+{
+  "model": "inventario.producto",
+  "pk": 9,
+  "fields": {
+    "sku": "SKU-20251106-2158",
+    "nombre": "Protector de pantalla Samsung",
+    "descripcion": "wcvfvfev",
+    "marca": "",
+    "modelo": "",
+    "numero_serie": "",
+    "imei": "",
+    "costo_adquisicion": "160.00",
+    "precio_venta": "150.00",
+    "stock": 109,
+    "tipo": "accesorio",
+    "condicion": "nuevo",
+    "categoria": 3,
+    "fecha_creacion": "2025-11-06T15:14:15.302Z",
+    "fecha_actualizacion": "2025-11-06T16:37:16.142Z"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 1,
+  "fields": {
+    "producto": 1,
+    "fecha": "2025-11-05T04:49:49.892Z",
+    "tipo": "salida_venta",
+    "cantidad": 3,
+    "costo_unitario": "10000.00",
+    "costo_total": "30000.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 1,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 2,
+  "fields": {
+    "producto": 3,
+    "fecha": "2025-11-05T05:41:42.038Z",
+    "tipo": "salida_venta",
+    "cantidad": 1,
+    "costo_unitario": "100.00",
+    "costo_total": "100.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 2,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 3,
+  "fields": {
+    "producto": 4,
+    "fecha": "2025-11-05T20:59:57.611Z",
+    "tipo": "entrada_compra",
+    "cantidad": 10,
+    "costo_unitario": "160.00",
+    "costo_total": "1600.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 3,
+    "notas": "Recepci≤n de orden de compra"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 4,
+  "fields": {
+    "producto": 3,
+    "fecha": "2025-11-05T21:14:42.232Z",
+    "tipo": "salida_reparacion",
+    "cantidad": 1,
+    "costo_unitario": "100.00",
+    "costo_total": "100.00",
+    "referencia_modelo": "OrdenServicioItem",
+    "referencia_id": 1,
+    "notas": "Uso de repuesto en reparaci≤n"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 5,
+  "fields": {
+    "producto": 1,
+    "fecha": "2025-11-05T21:40:21.090Z",
+    "tipo": "salida_venta",
+    "cantidad": 2,
+    "costo_unitario": "10000.00",
+    "costo_total": "20000.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 3,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 6,
+  "fields": {
+    "producto": 3,
+    "fecha": "2025-11-05T21:40:21.112Z",
+    "tipo": "salida_venta",
+    "cantidad": 4,
+    "costo_unitario": "100.00",
+    "costo_total": "400.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 4,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 7,
+  "fields": {
+    "producto": 4,
+    "fecha": "2025-11-05T21:40:21.136Z",
+    "tipo": "salida_venta",
+    "cantidad": 6,
+    "costo_unitario": "160.00",
+    "costo_total": "960.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 5,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 8,
+  "fields": {
+    "producto": 5,
+    "fecha": "2025-11-05T21:53:44.650Z",
+    "tipo": "entrada_compra",
+    "cantidad": 10,
+    "costo_unitario": "600.00",
+    "costo_total": "6000.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 4,
+    "notas": "Recepci≤n de orden de compra"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 9,
+  "fields": {
+    "producto": 6,
+    "fecha": "2025-11-06T02:46:34.350Z",
+    "tipo": "entrada_compra",
+    "cantidad": 10,
+    "costo_unitario": "1500.00",
+    "costo_total": "15000.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 6,
+    "notas": "Recepci≤n de orden de compra"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 10,
+  "fields": {
+    "producto": 7,
+    "fecha": "2025-11-06T02:46:34.368Z",
+    "tipo": "entrada_compra",
+    "cantidad": 10,
+    "costo_unitario": "25000.00",
+    "costo_total": "250000.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 6,
+    "notas": "Recepci≤n de orden de compra"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 11,
+  "fields": {
+    "producto": 8,
+    "fecha": "2025-11-06T05:21:20.171Z",
+    "tipo": "entrada_compra",
+    "cantidad": 100,
+    "costo_unitario": "60.00",
+    "costo_total": "6000.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 7,
+    "notas": "Recepci≤n de orden de compra"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 12,
+  "fields": {
+    "producto": 6,
+    "fecha": "2025-11-06T15:11:42.244Z",
+    "tipo": "salida_venta",
+    "cantidad": 1,
+    "costo_unitario": "1500.00",
+    "costo_total": "1500.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 8,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 13,
+  "fields": {
+    "producto": 3,
+    "fecha": "2025-11-06T15:11:42.268Z",
+    "tipo": "salida_venta",
+    "cantidad": 2,
+    "costo_unitario": "100.00",
+    "costo_total": "200.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 9,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 14,
+  "fields": {
+    "producto": 8,
+    "fecha": "2025-11-06T15:11:42.289Z",
+    "tipo": "salida_venta",
+    "cantidad": 3,
+    "costo_unitario": "60.00",
+    "costo_total": "180.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 10,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 15,
+  "fields": {
+    "producto": 7,
+    "fecha": "2025-11-06T15:12:45.475Z",
+    "tipo": "salida_venta",
+    "cantidad": 1,
+    "costo_unitario": "25000.00",
+    "costo_total": "25000.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 11,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 16,
+  "fields": {
+    "producto": 2,
+    "fecha": "2025-11-06T15:12:45.496Z",
+    "tipo": "salida_venta",
+    "cantidad": 1,
+    "costo_unitario": "5000.00",
+    "costo_total": "5000.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 12,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 17,
+  "fields": {
+    "producto": 9,
+    "fecha": "2025-11-06T15:15:34.807Z",
+    "tipo": "entrada_compra",
+    "cantidad": 110,
+    "costo_unitario": "160.00",
+    "costo_total": "17600.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 8,
+    "notas": "Recepci≤n de orden de compra"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 18,
+  "fields": {
+    "producto": 8,
+    "fecha": "2025-11-06T15:15:34.822Z",
+    "tipo": "entrada_compra",
+    "cantidad": 10,
+    "costo_unitario": "60.00",
+    "costo_total": "600.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 8,
+    "notas": "Recepci≤n de orden de compra"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 19,
+  "fields": {
+    "producto": 7,
+    "fecha": "2025-11-06T15:19:15.287Z",
+    "tipo": "salida_venta",
+    "cantidad": 9,
+    "costo_unitario": "25000.00",
+    "costo_total": "225000.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 13,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 20,
+  "fields": {
+    "producto": 2,
+    "fecha": "2025-11-06T15:19:15.309Z",
+    "tipo": "salida_venta",
+    "cantidad": 5,
+    "costo_unitario": "5000.00",
+    "costo_total": "25000.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 14,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 21,
+  "fields": {
+    "producto": 6,
+    "fecha": "2025-11-06T16:37:16.113Z",
+    "tipo": "salida_venta",
+    "cantidad": 1,
+    "costo_unitario": "1500.00",
+    "costo_total": "1500.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 15,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 22,
+  "fields": {
+    "producto": 3,
+    "fecha": "2025-11-06T16:37:16.130Z",
+    "tipo": "salida_venta",
+    "cantidad": 1,
+    "costo_unitario": "100.00",
+    "costo_total": "100.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 16,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 23,
+  "fields": {
+    "producto": 9,
+    "fecha": "2025-11-06T16:37:16.146Z",
+    "tipo": "salida_venta",
+    "cantidad": 1,
+    "costo_unitario": "160.00",
+    "costo_total": "160.00",
+    "referencia_modelo": "VentaItem",
+    "referencia_id": 17,
+    "notas": "Salida por venta en POS"
+  }
+},
+{
+  "model": "inventario.kardexmovimiento",
+  "pk": 24,
+  "fields": {
+    "producto": 3,
+    "fecha": "2025-11-06T17:30:33.027Z",
+    "tipo": "entrada_compra",
+    "cantidad": 2,
+    "costo_unitario": "100.00",
+    "costo_total": "200.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 9,
+    "notas": "Recepci≤n de orden de compra"
+  }
+},
+{
+  "model": "inventario.productoproveedor",
+  "pk": 1,
+  "fields": {
+    "producto": 4,
+    "proveedor": 1,
+    "codigo_proveedor": "1562",
+    "precio_compra": "160.00",
+    "precio_compra_anterior": "0.00",
+    "tiempo_entrega_dias": 0,
+    "es_proveedor_principal": false,
+    "activo": true,
+    "fecha_creacion": "2025-11-05T20:25:58.945Z",
+    "fecha_actualizacion": "2025-11-05T20:25:58.954Z"
+  }
+},
+{
+  "model": "inventario.productoproveedor",
+  "pk": 2,
+  "fields": {
+    "producto": 5,
+    "proveedor": 1,
+    "codigo_proveedor": "1003",
+    "precio_compra": "600.00",
+    "precio_compra_anterior": "0.00",
+    "tiempo_entrega_dias": 0,
+    "es_proveedor_principal": true,
+    "activo": true,
+    "fecha_creacion": "2025-11-05T20:51:02.751Z",
+    "fecha_actualizacion": "2025-11-05T20:51:02.756Z"
+  }
+},
+{
+  "model": "inventario.productoproveedor",
+  "pk": 3,
+  "fields": {
+    "producto": 3,
+    "proveedor": 1,
+    "codigo_proveedor": "1001",
+    "precio_compra": "100.00",
+    "precio_compra_anterior": "0.00",
+    "tiempo_entrega_dias": 0,
+    "es_proveedor_principal": true,
+    "activo": true,
+    "fecha_creacion": "2025-11-05T21:07:28.102Z",
+    "fecha_actualizacion": "2025-11-05T21:07:28.109Z"
+  }
+},
+{
+  "model": "inventario.productoproveedor",
+  "pk": 4,
+  "fields": {
+    "producto": 6,
+    "proveedor": 2,
+    "codigo_proveedor": "1006",
+    "precio_compra": "150.00",
+    "precio_compra_anterior": "0.00",
+    "tiempo_entrega_dias": 0,
+    "es_proveedor_principal": true,
+    "activo": true,
+    "fecha_creacion": "2025-11-06T02:31:44.378Z",
+    "fecha_actualizacion": "2025-11-06T02:31:44.386Z"
+  }
+},
+{
+  "model": "inventario.productoproveedor",
+  "pk": 5,
+  "fields": {
+    "producto": 7,
+    "proveedor": 2,
+    "codigo_proveedor": "SKU-20251105-2457",
+    "precio_compra": "25000.00",
+    "precio_compra_anterior": "0.00",
+    "tiempo_entrega_dias": 0,
+    "es_proveedor_principal": true,
+    "activo": true,
+    "fecha_creacion": "2025-11-06T02:43:13.964Z",
+    "fecha_actualizacion": "2025-11-06T02:43:13.970Z"
+  }
+},
+{
+  "model": "inventario.productoproveedor",
+  "pk": 6,
+  "fields": {
+    "producto": 8,
+    "proveedor": 3,
+    "codigo_proveedor": "SKU-20251105-6229",
+    "precio_compra": "60.00",
+    "precio_compra_anterior": "0.00",
+    "tiempo_entrega_dias": 0,
+    "es_proveedor_principal": true,
+    "activo": true,
+    "fecha_creacion": "2025-11-06T05:19:45.421Z",
+    "fecha_actualizacion": "2025-11-06T05:19:45.428Z"
+  }
+},
+{
+  "model": "inventario.productoproveedor",
+  "pk": 7,
+  "fields": {
+    "producto": 1,
+    "proveedor": 2,
+    "codigo_proveedor": "236154",
+    "precio_compra": "10000.00",
+    "precio_compra_anterior": "0.00",
+    "tiempo_entrega_dias": 0,
+    "es_proveedor_principal": true,
+    "activo": true,
+    "fecha_creacion": "2025-11-06T06:28:40.390Z",
+    "fecha_actualizacion": "2025-11-06T06:28:40.397Z"
+  }
+},
+{
+  "model": "inventario.productoproveedor",
+  "pk": 8,
+  "fields": {
+    "producto": 9,
+    "proveedor": 3,
+    "codigo_proveedor": "SKU-20251106-2158",
+    "precio_compra": "0.00",
+    "precio_compra_anterior": "0.00",
+    "tiempo_entrega_dias": 0,
+    "es_proveedor_principal": true,
+    "activo": true,
+    "fecha_creacion": "2025-11-06T15:14:15.313Z",
+    "fecha_actualizacion": "2025-11-06T15:14:15.320Z"
+  }
+},
+{
+  "model": "taller.ordenservicio",
+  "pk": 1,
+  "fields": {
+    "cliente": 1,
+    "tecnico": 1,
+    "equipo_tipo": "Telefono",
+    "marca": "Sansumg",
+    "modelo": "S25",
+    "imei_serie": "1342",
+    "problema_reportado": "Pantalla quebrada",
+    "diagnostico_tecnico": "",
+    "estado": "recibido",
+    "fecha_ingreso": "2025-11-05T05:37:55.663Z",
+    "fecha_prometida": "2025-10-31T08:41:00Z",
+    "fecha_entrega": null,
+    "costo_mano_obra": "0.00",
+    "prioridad": "alta",
+    "passcode": "13651",
+    "patron": true,
+    "fecha_creacion": "2025-11-05T05:37:55.663Z",
+    "fecha_actualizacion": "2025-11-05T05:37:55.669Z"
+  }
+},
+{
+  "model": "taller.ordenservicio",
+  "pk": 2,
+  "fields": {
+    "cliente": 1,
+    "tecnico": 1,
+    "equipo_tipo": "Telefono",
+    "marca": "Sansumg",
+    "modelo": "S25",
+    "imei_serie": "5516356",
+    "problema_reportado": "ngfnxhfnfx",
+    "diagnostico_tecnico": "xfnfnhnf",
+    "estado": "recibido",
+    "fecha_ingreso": "2025-11-05T20:15:18.165Z",
+    "fecha_prometida": "2025-11-04T20:16:00Z",
+    "fecha_entrega": null,
+    "costo_mano_obra": "0.00",
+    "prioridad": "baja",
+    "passcode": "13651",
+    "patron": false,
+    "fecha_creacion": "2025-11-05T20:15:18.165Z",
+    "fecha_actualizacion": "2025-11-05T20:15:18.176Z"
+  }
+},
+{
+  "model": "taller.ordenservicio",
+  "pk": 3,
+  "fields": {
+    "cliente": 2,
+    "tecnico": 1,
+    "equipo_tipo": "Laptop",
+    "marca": "Acer",
+    "modelo": "Nitro V",
+    "imei_serie": "1342",
+    "problema_reportado": "Visagras da±adas",
+    "diagnostico_tecnico": "",
+    "estado": "entregado",
+    "fecha_ingreso": "2025-11-05T21:14:42.197Z",
+    "fecha_prometida": "2025-11-04T20:14:00Z",
+    "fecha_entrega": "2025-11-06T05:13:35.325Z",
+    "costo_mano_obra": "500.00",
+    "prioridad": "alta",
+    "passcode": "13651",
+    "patron": false,
+    "fecha_creacion": "2025-11-05T21:14:42.197Z",
+    "fecha_actualizacion": "2025-11-06T05:13:35.326Z"
+  }
+},
+{
+  "model": "taller.ordenservicio",
+  "pk": 4,
+  "fields": {
+    "cliente": 3,
+    "tecnico": 2,
+    "equipo_tipo": "Computadora",
+    "marca": "HP",
+    "modelo": "Victus 15V",
+    "imei_serie": "15623015623",
+    "problema_reportado": "bxdggggf dhytj",
+    "diagnostico_tecnico": "",
+    "estado": "recibido",
+    "fecha_ingreso": "2025-11-06T04:55:02.236Z",
+    "fecha_prometida": "2025-11-05T08:00:00Z",
+    "fecha_entrega": null,
+    "costo_mano_obra": "0.00",
+    "prioridad": "alta",
+    "passcode": "152636",
+    "patron": false,
+    "fecha_creacion": "2025-11-06T04:55:02.236Z",
+    "fecha_actualizacion": "2025-11-06T05:15:52.425Z"
+  }
+},
+{
+  "model": "taller.ordenservicio",
+  "pk": 5,
+  "fields": {
+    "cliente": 3,
+    "tecnico": 2,
+    "equipo_tipo": "Telefono",
+    "marca": "Iphone",
+    "modelo": "17 Pro",
+    "imei_serie": "1242454",
+    "problema_reportado": "evre vsrvgrbg",
+    "diagnostico_tecnico": "",
+    "estado": "listo_pago",
+    "fecha_ingreso": "2025-11-06T05:48:05.795Z",
+    "fecha_prometida": "2025-11-07T04:47:00Z",
+    "fecha_entrega": null,
+    "costo_mano_obra": "0.00",
+    "prioridad": "alta",
+    "passcode": "13651",
+    "patron": false,
+    "fecha_creacion": "2025-11-06T05:48:05.795Z",
+    "fecha_actualizacion": "2025-11-06T06:33:27.794Z"
+  }
+},
+{
+  "model": "taller.ordenservicio",
+  "pk": 6,
+  "fields": {
+    "cliente": 2,
+    "tecnico": 2,
+    "equipo_tipo": "telefono",
+    "marca": "Infinix",
+    "modelo": "Hot 4o Pro",
+    "imei_serie": "15263541",
+    "problema_reportado": "no prende el telefono",
+    "diagnostico_tecnico": "",
+    "estado": "recibido",
+    "fecha_ingreso": "2025-11-06T15:02:29.916Z",
+    "fecha_prometida": "2025-11-07T17:05:00Z",
+    "fecha_entrega": null,
+    "costo_mano_obra": "0.00",
+    "prioridad": "media",
+    "passcode": "152636",
+    "patron": false,
+    "fecha_creacion": "2025-11-06T15:02:29.916Z",
+    "fecha_actualizacion": "2025-11-06T15:02:29.926Z"
+  }
+},
+{
+  "model": "taller.ordenservicioitem",
+  "pk": 1,
+  "fields": {
+    "orden": 3,
+    "producto": 3,
+    "cantidad": 1,
+    "costo_unitario": "100.00",
+    "total_costo": "100.00",
+    "fecha": "2025-11-05T21:14:42.211Z"
+  }
+},
+{
+  "model": "taller.servicio",
+  "pk": 1,
+  "fields": {
+    "nombre": "Cambio de pantalla",
+    "descripcion": "Se camba las pantallas da±adas",
+    "precio": "600.00",
+    "activo": true,
+    "fecha_creacion": "2025-11-05T05:18:55.152Z"
+  }
+},
+{
+  "model": "taller.servicio",
+  "pk": 2,
+  "fields": {
+    "nombre": "Cambio de pin de carga",
+    "descripcion": "",
+    "precio": "500.00",
+    "activo": true,
+    "fecha_creacion": "2025-11-05T20:34:52.814Z"
+  }
+},
+{
+  "model": "taller.ordenservicioservicio",
+  "pk": 1,
+  "fields": {
+    "orden": 3,
+    "servicio": 1,
+    "cantidad": 1,
+    "precio_unitario": "600.00",
+    "total_precio": "600.00",
+    "fecha": "2025-11-05T21:14:42.243Z"
+  }
+},
+{
+  "model": "pos.caja",
+  "pk": 1,
+  "fields": {
+    "nombre": "Caja 1",
+    "es_principal": false,
+    "activa": true,
+    "asignada_a": 3
+  }
+},
+{
+  "model": "pos.sesioncaja",
+  "pk": 1,
+  "fields": {
+    "vendedor": 1,
+    "caja": null,
+    "fecha_apertura": "2025-11-05T04:37:37.680Z",
+    "monto_inicial": "500.00",
+    "fecha_cierre": "2025-11-05T05:39:42.356Z",
+    "monto_final": "0.00",
+    "diferencia": "-45500.00"
+  }
+},
+{
+  "model": "pos.sesioncaja",
+  "pk": 2,
+  "fields": {
+    "vendedor": 1,
+    "caja": null,
+    "fecha_apertura": "2025-11-05T05:40:58.314Z",
+    "monto_inicial": "1500.00",
+    "fecha_cierre": "2025-11-05T21:12:54.538Z",
+    "monto_final": "1800.00",
+    "diferencia": "180.00"
+  }
+},
+{
+  "model": "pos.sesioncaja",
+  "pk": 3,
+  "fields": {
+    "vendedor": 1,
+    "caja": null,
+    "fecha_apertura": "2025-11-05T21:13:30.492Z",
+    "monto_inicial": "5000.00",
+    "fecha_cierre": "2025-11-06T15:10:27.896Z",
+    "monto_final": "102332.00",
+    "diferencia": "-32880.00"
+  }
+},
+{
+  "model": "pos.sesioncaja",
+  "pk": 4,
+  "fields": {
+    "vendedor": 3,
+    "caja": null,
+    "fecha_apertura": "2025-11-06T02:46:59.135Z",
+    "monto_inicial": "15000.00",
+    "fecha_cierre": "2025-11-06T15:09:23.623Z",
+    "monto_final": "15000.00",
+    "diferencia": "0.00"
+  }
+},
+{
+  "model": "pos.sesioncaja",
+  "pk": 5,
+  "fields": {
+    "vendedor": 1,
+    "caja": null,
+    "fecha_apertura": "2025-11-06T15:10:47.354Z",
+    "monto_inicial": "5000.00",
+    "fecha_cierre": null,
+    "monto_final": "0.00",
+    "diferencia": "0.00"
+  }
+},
+{
+  "model": "pos.venta",
+  "pk": 1,
+  "fields": {
+    "cliente": null,
+    "vendedor": 1,
+    "sesion_caja": 1,
+    "fecha": "2025-11-05T04:49:49.867Z",
+    "subtotal": "45000.00",
+    "impuestos": "0.00",
+    "total": "45000.00",
+    "notas": ""
+  }
+},
+{
+  "model": "pos.venta",
+  "pk": 2,
+  "fields": {
+    "cliente": 1,
+    "vendedor": 1,
+    "sesion_caja": 2,
+    "fecha": "2025-11-05T05:41:42.015Z",
+    "subtotal": "120.00",
+    "impuestos": "0.00",
+    "total": "120.00",
+    "notas": ""
+  }
+},
+{
+  "model": "pos.venta",
+  "pk": 3,
+  "fields": {
+    "cliente": 2,
+    "vendedor": 1,
+    "sesion_caja": 3,
+    "fecha": "2025-11-05T21:40:21.065Z",
+    "subtotal": "31680.00",
+    "impuestos": "0.00",
+    "total": "31680.00",
+    "notas": ""
+  }
+},
+{
+  "model": "pos.venta",
+  "pk": 4,
+  "fields": {
+    "cliente": 2,
+    "vendedor": 1,
+    "sesion_caja": 3,
+    "fecha": "2025-11-06T04:51:05.608Z",
+    "subtotal": "1200.00",
+    "impuestos": "0.00",
+    "total": "1200.00",
+    "notas": ""
+  }
+},
+{
+  "model": "pos.venta",
+  "pk": 5,
+  "fields": {
+    "cliente": null,
+    "vendedor": 3,
+    "sesion_caja": 4,
+    "fecha": "2025-11-06T04:59:07.923Z",
+    "subtotal": "0.00",
+    "impuestos": "0.00",
+    "total": "0.00",
+    "notas": ""
+  }
+},
+{
+  "model": "pos.venta",
+  "pk": 6,
+  "fields": {
+    "cliente": null,
+    "vendedor": 1,
+    "sesion_caja": 5,
+    "fecha": "2025-11-06T15:11:42.219Z",
+    "subtotal": "800.00",
+    "impuestos": "0.00",
+    "total": "800.00",
+    "notas": ""
+  }
+},
+{
+  "model": "pos.venta",
+  "pk": 7,
+  "fields": {
+    "cliente": null,
+    "vendedor": 1,
+    "sesion_caja": 5,
+    "fecha": "2025-11-06T15:12:45.452Z",
+    "subtotal": "37000.00",
+    "impuestos": "0.00",
+    "total": "37000.00",
+    "notas": ""
+  }
+},
+{
+  "model": "pos.venta",
+  "pk": 8,
+  "fields": {
+    "cliente": null,
+    "vendedor": 1,
+    "sesion_caja": 5,
+    "fecha": "2025-11-06T15:19:15.263Z",
+    "subtotal": "305000.00",
+    "impuestos": "0.00",
+    "total": "305000.00",
+    "notas": ""
+  }
+},
+{
+  "model": "pos.venta",
+  "pk": 9,
+  "fields": {
+    "cliente": null,
+    "vendedor": 1,
+    "sesion_caja": 5,
+    "fecha": "2025-11-06T16:37:16.091Z",
+    "subtotal": "470.00",
+    "impuestos": "0.00",
+    "total": "470.00",
+    "notas": ""
+  }
+},
+{
+  "model": "pos.venta",
+  "pk": 10,
+  "fields": {
+    "cliente": null,
+    "vendedor": 1,
+    "sesion_caja": 5,
+    "fecha": "2025-11-06T16:37:33.897Z",
+    "subtotal": "0.00",
+    "impuestos": "0.00",
+    "total": "0.00",
+    "notas": ""
+  }
+},
+{
+  "model": "pos.venta",
+  "pk": 11,
+  "fields": {
+    "cliente": null,
+    "vendedor": 1,
+    "sesion_caja": 5,
+    "fecha": "2025-11-06T17:31:10.131Z",
+    "subtotal": "0.00",
+    "impuestos": "0.00",
+    "total": "0.00",
+    "notas": ""
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 1,
+  "fields": {
+    "venta": 1,
+    "tipo": "producto",
+    "producto": 1,
+    "orden_servicio": null,
+    "cantidad": 3,
+    "precio_unitario": "15000.00",
+    "total_precio": "45000.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 2,
+  "fields": {
+    "venta": 2,
+    "tipo": "producto",
+    "producto": 3,
+    "orden_servicio": null,
+    "cantidad": 1,
+    "precio_unitario": "120.00",
+    "total_precio": "120.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 3,
+  "fields": {
+    "venta": 3,
+    "tipo": "producto",
+    "producto": 1,
+    "orden_servicio": null,
+    "cantidad": 2,
+    "precio_unitario": "15000.00",
+    "total_precio": "30000.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 4,
+  "fields": {
+    "venta": 3,
+    "tipo": "producto",
+    "producto": 3,
+    "orden_servicio": null,
+    "cantidad": 4,
+    "precio_unitario": "120.00",
+    "total_precio": "480.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 5,
+  "fields": {
+    "venta": 3,
+    "tipo": "producto",
+    "producto": 4,
+    "orden_servicio": null,
+    "cantidad": 6,
+    "precio_unitario": "200.00",
+    "total_precio": "1200.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 6,
+  "fields": {
+    "venta": 4,
+    "tipo": "servicio",
+    "producto": null,
+    "orden_servicio": 3,
+    "cantidad": 1,
+    "precio_unitario": "1200.00",
+    "total_precio": "1200.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 7,
+  "fields": {
+    "venta": 5,
+    "tipo": "servicio",
+    "producto": null,
+    "orden_servicio": 4,
+    "cantidad": 1,
+    "precio_unitario": "0.00",
+    "total_precio": "0.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 8,
+  "fields": {
+    "venta": 6,
+    "tipo": "producto",
+    "producto": 6,
+    "orden_servicio": null,
+    "cantidad": 1,
+    "precio_unitario": "200.00",
+    "total_precio": "200.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 9,
+  "fields": {
+    "venta": 6,
+    "tipo": "producto",
+    "producto": 3,
+    "orden_servicio": null,
+    "cantidad": 2,
+    "precio_unitario": "120.00",
+    "total_precio": "240.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 10,
+  "fields": {
+    "venta": 6,
+    "tipo": "producto",
+    "producto": 8,
+    "orden_servicio": null,
+    "cantidad": 3,
+    "precio_unitario": "120.00",
+    "total_precio": "360.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 11,
+  "fields": {
+    "venta": 7,
+    "tipo": "producto",
+    "producto": 7,
+    "orden_servicio": null,
+    "cantidad": 1,
+    "precio_unitario": "30000.00",
+    "total_precio": "30000.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 12,
+  "fields": {
+    "venta": 7,
+    "tipo": "producto",
+    "producto": 2,
+    "orden_servicio": null,
+    "cantidad": 1,
+    "precio_unitario": "7000.00",
+    "total_precio": "7000.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 13,
+  "fields": {
+    "venta": 8,
+    "tipo": "producto",
+    "producto": 7,
+    "orden_servicio": null,
+    "cantidad": 9,
+    "precio_unitario": "30000.00",
+    "total_precio": "270000.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 14,
+  "fields": {
+    "venta": 8,
+    "tipo": "producto",
+    "producto": 2,
+    "orden_servicio": null,
+    "cantidad": 5,
+    "precio_unitario": "7000.00",
+    "total_precio": "35000.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 15,
+  "fields": {
+    "venta": 9,
+    "tipo": "producto",
+    "producto": 6,
+    "orden_servicio": null,
+    "cantidad": 1,
+    "precio_unitario": "200.00",
+    "total_precio": "200.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 16,
+  "fields": {
+    "venta": 9,
+    "tipo": "producto",
+    "producto": 3,
+    "orden_servicio": null,
+    "cantidad": 1,
+    "precio_unitario": "120.00",
+    "total_precio": "120.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 17,
+  "fields": {
+    "venta": 9,
+    "tipo": "producto",
+    "producto": 9,
+    "orden_servicio": null,
+    "cantidad": 1,
+    "precio_unitario": "150.00",
+    "total_precio": "150.00"
+  }
+},
+{
+  "model": "pos.ventaitem",
+  "pk": 18,
+  "fields": {
+    "venta": 10,
+    "tipo": "servicio",
+    "producto": null,
+    "orden_servicio": 5,
+    "cantidad": 1,
+    "precio_unitario": "0.00",
+    "total_precio": "0.00"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 1,
+  "fields": {
+    "sesion_caja": 3,
+    "usuario": 1,
+    "fecha": "2025-11-05T21:38:42.139Z",
+    "tipo": "ingreso",
+    "concepto": "ingreso_manual",
+    "monto": "80000.00",
+    "referencia_modelo": "",
+    "referencia_id": null,
+    "notas": "INGRESOS DE CAPITAL"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 2,
+  "fields": {
+    "sesion_caja": 3,
+    "usuario": 1,
+    "fecha": "2025-11-05T21:38:57.135Z",
+    "tipo": "egreso",
+    "concepto": "compra",
+    "monto": "1888.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 3,
+    "notas": "Egreso por facturaci≤n de compra"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 3,
+  "fields": {
+    "sesion_caja": 3,
+    "usuario": 1,
+    "fecha": "2025-11-05T21:40:21.144Z",
+    "tipo": "ingreso",
+    "concepto": "venta",
+    "monto": "31680.00",
+    "referencia_modelo": "Venta",
+    "referencia_id": 3,
+    "notas": "Ingreso por venta en POS"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 4,
+  "fields": {
+    "sesion_caja": 3,
+    "usuario": 1,
+    "fecha": "2025-11-05T21:53:47.393Z",
+    "tipo": "egreso",
+    "concepto": "compra",
+    "monto": "7080.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 4,
+    "notas": "Egreso por facturaci≤n de compra"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 5,
+  "fields": {
+    "sesion_caja": 3,
+    "usuario": 1,
+    "fecha": "2025-11-06T04:51:05.628Z",
+    "tipo": "ingreso",
+    "concepto": "venta",
+    "monto": "1200.00",
+    "referencia_modelo": "Venta",
+    "referencia_id": 4,
+    "notas": "Ingreso por venta en POS"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 6,
+  "fields": {
+    "sesion_caja": 4,
+    "usuario": 3,
+    "fecha": "2025-11-06T04:59:07.937Z",
+    "tipo": "ingreso",
+    "concepto": "venta",
+    "monto": "0.00",
+    "referencia_modelo": "Venta",
+    "referencia_id": 5,
+    "notas": "Ingreso por venta en POS"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 7,
+  "fields": {
+    "sesion_caja": 3,
+    "usuario": 1,
+    "fecha": "2025-11-06T05:29:40.790Z",
+    "tipo": "ingreso",
+    "concepto": "ingreso_manual",
+    "monto": "500.00",
+    "referencia_modelo": "",
+    "referencia_id": null,
+    "notas": "Traslado autorizado por admin. "
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 8,
+  "fields": {
+    "sesion_caja": 3,
+    "usuario": 1,
+    "fecha": "2025-11-06T05:45:39.307Z",
+    "tipo": "egreso",
+    "concepto": "compra",
+    "monto": "7080.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 7,
+    "notas": "Egreso por facturaci≤n de compra"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 9,
+  "fields": {
+    "sesion_caja": 5,
+    "usuario": 1,
+    "fecha": "2025-11-06T15:11:42.301Z",
+    "tipo": "ingreso",
+    "concepto": "venta",
+    "monto": "800.00",
+    "referencia_modelo": "Venta",
+    "referencia_id": 6,
+    "notas": "Ingreso por venta en POS"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 10,
+  "fields": {
+    "sesion_caja": 5,
+    "usuario": 1,
+    "fecha": "2025-11-06T15:12:45.506Z",
+    "tipo": "ingreso",
+    "concepto": "venta",
+    "monto": "37000.00",
+    "referencia_modelo": "Venta",
+    "referencia_id": 7,
+    "notas": "Ingreso por venta en POS"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 11,
+  "fields": {
+    "sesion_caja": 5,
+    "usuario": 1,
+    "fecha": "2025-11-06T15:15:37.687Z",
+    "tipo": "egreso",
+    "concepto": "compra",
+    "monto": "21476.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 8,
+    "notas": "Egreso por facturaci≤n de compra"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 12,
+  "fields": {
+    "sesion_caja": 5,
+    "usuario": 1,
+    "fecha": "2025-11-06T15:16:20.365Z",
+    "tipo": "egreso",
+    "concepto": "compra",
+    "monto": "312700.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 6,
+    "notas": "Egreso por compra facturada por administrador con dΘficit en caja."
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 13,
+  "fields": {
+    "sesion_caja": 5,
+    "usuario": 1,
+    "fecha": "2025-11-06T15:20:14.306Z",
+    "tipo": "ingreso",
+    "concepto": "ingreso_manual",
+    "monto": "500000.00",
+    "referencia_modelo": "",
+    "referencia_id": null,
+    "notas": ""
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 14,
+  "fields": {
+    "sesion_caja": 5,
+    "usuario": 1,
+    "fecha": "2025-11-06T16:37:16.154Z",
+    "tipo": "ingreso",
+    "concepto": "venta",
+    "monto": "470.00",
+    "referencia_modelo": "Venta",
+    "referencia_id": 9,
+    "notas": "Ingreso por venta en POS"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 15,
+  "fields": {
+    "sesion_caja": 5,
+    "usuario": 1,
+    "fecha": "2025-11-06T16:37:33.916Z",
+    "tipo": "ingreso",
+    "concepto": "venta",
+    "monto": "0.00",
+    "referencia_modelo": "Venta",
+    "referencia_id": 10,
+    "notas": "Ingreso por venta en POS"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 16,
+  "fields": {
+    "sesion_caja": 5,
+    "usuario": 1,
+    "fecha": "2025-11-06T17:30:34.788Z",
+    "tipo": "egreso",
+    "concepto": "compra",
+    "monto": "236.00",
+    "referencia_modelo": "OrdenCompra",
+    "referencia_id": 9,
+    "notas": "Egreso por facturaci≤n de compra"
+  }
+},
+{
+  "model": "pos.movimientocaja",
+  "pk": 17,
+  "fields": {
+    "sesion_caja": 5,
+    "usuario": 1,
+    "fecha": "2025-11-06T17:31:10.141Z",
+    "tipo": "ingreso",
+    "concepto": "venta",
+    "monto": "0.00",
+    "referencia_modelo": "Venta",
+    "referencia_id": 11,
+    "notas": "Ingreso por venta en POS"
+  }
+},
+{
+  "model": "pos.solicitudtrasladocaja",
+  "pk": 1,
+  "fields": {
+    "sesion_destino": 3,
+    "solicitante": 1,
+    "monto": "500.00",
+    "notas": "no ajusto para la compra",
+    "estado": "aprobado",
+    "fecha_solicitud": "2025-11-06T05:29:30.023Z",
+    "aprobador": 1,
+    "fecha_aprobacion": "2025-11-06T05:29:40.780Z",
+    "comentario_admin": ""
+  }
+},
+{
+  "model": "pos.solicitudtrasladocaja",
+  "pk": 2,
+  "fields": {
+    "sesion_destino": 3,
+    "solicitante": 1,
+    "monto": "102332.00",
+    "notas": "",
+    "estado": "rechazado",
+    "fecha_solicitud": "2025-11-06T15:10:05.678Z",
+    "aprobador": 1,
+    "fecha_aprobacion": "2025-11-06T15:10:13.319Z",
+    "comentario_admin": ""
+  }
+},
+{
+  "model": "pos.solicitudtrasladocaja",
+  "pk": 3,
+  "fields": {
+    "sesion_destino": 5,
+    "solicitante": 1,
+    "monto": "291376.00",
+    "notas": "Auto-solicitud de capital por dΘficit al facturar OC #6",
+    "estado": "pendiente",
+    "fecha_solicitud": "2025-11-06T15:16:20.381Z",
+    "aprobador": null,
+    "fecha_aprobacion": null,
+    "comentario_admin": ""
+  }
+},
+{
+  "model": "crm.cliente",
+  "pk": 1,
+  "fields": {
+    "nombre": "Juan Martinez",
+    "telefono": "57253696",
+    "email": "os5696463@gmail.com",
+    "dni_ruc": "6235696532100D",
+    "direccion": "EL Rama",
+    "fecha_creacion": "2025-11-05T05:29:35.380Z"
+  }
+},
+{
+  "model": "crm.cliente",
+  "pk": 2,
+  "fields": {
+    "nombre": "Maria Perez",
+    "telefono": "87523696",
+    "email": "sdncbshdc@gmail.com",
+    "dni_ruc": "116326352569635",
+    "direccion": "La Esperanza",
+    "fecha_creacion": "2025-11-05T05:30:22.217Z"
+  }
+},
+{
+  "model": "crm.cliente",
+  "pk": 3,
+  "fields": {
+    "nombre": "Jose Jose",
+    "telefono": "89632635",
+    "email": "josejose@gmail.com",
+    "dni_ruc": "6235696532100D",
+    "direccion": "Juigalpa",
+    "fecha_creacion": "2025-11-06T04:53:34.755Z"
+  }
+},
+{
+  "model": "compras.proveedor",
+  "pk": 1,
+  "fields": {
+    "nombre": "Full Movil",
+    "telefono": "57253696",
+    "email": "fullmovil@gmail.com",
+    "ruc": "",
+    "direccion": "El Rama",
+    "fecha_creacion": "2025-11-05T20:08:49.432Z"
+  }
+},
+{
+  "model": "compras.proveedor",
+  "pk": 2,
+  "fields": {
+    "nombre": "El Chele Murillo",
+    "telefono": "85227576",
+    "email": "marcosRamos@gmail.com",
+    "ruc": "",
+    "direccion": "La Esperanza",
+    "fecha_creacion": "2025-11-06T02:20:36.379Z"
+  }
+},
+{
+  "model": "compras.proveedor",
+  "pk": 3,
+  "fields": {
+    "nombre": "Claro Nicaragua",
+    "telefono": "85227576",
+    "email": "claronic@gmail.com",
+    "ruc": "",
+    "direccion": "Juigalpa",
+    "fecha_creacion": "2025-11-06T02:35:23.898Z"
+  }
+},
+{
+  "model": "compras.ordencompra",
+  "pk": 1,
+  "fields": {
+    "proveedor": 1,
+    "creada_por": 1,
+    "estado": "cancelada",
+    "fecha_creacion": "2025-11-05T20:08:58.434Z",
+    "fecha_recibida": "2025-11-05T21:01:08.728Z",
+    "fecha_estimada": null,
+    "subtotal": "0.00",
+    "impuestos": "0.00",
+    "total": "0.00",
+    "notas": "Se cancelo por incumplir con la fecha de entrega",
+    "facturada_en_caja": false,
+    "fecha_facturada": null
+  }
+},
+{
+  "model": "compras.ordencompra",
+  "pk": 2,
+  "fields": {
+    "proveedor": 1,
+    "creada_por": 1,
+    "estado": "ordenada",
+    "fecha_creacion": "2025-11-05T20:27:52.714Z",
+    "fecha_recibida": null,
+    "fecha_estimada": null,
+    "subtotal": "15280.00",
+    "impuestos": "2750.40",
+    "total": "18030.40",
+    "notas": "",
+    "facturada_en_caja": false,
+    "fecha_facturada": null
+  }
+},
+{
+  "model": "compras.ordencompra",
+  "pk": 3,
+  "fields": {
+    "proveedor": 1,
+    "creada_por": 1,
+    "estado": "recibida",
+    "fecha_creacion": "2025-11-05T20:33:44.168Z",
+    "fecha_recibida": "2025-11-05T20:59:57.593Z",
+    "fecha_estimada": null,
+    "subtotal": "1600.00",
+    "impuestos": "288.00",
+    "total": "1888.00",
+    "notas": "",
+    "facturada_en_caja": true,
+    "fecha_facturada": "2025-11-05T21:38:57.142Z"
+  }
+},
+{
+  "model": "compras.ordencompra",
+  "pk": 4,
+  "fields": {
+    "proveedor": 1,
+    "creada_por": 1,
+    "estado": "recibida",
+    "fecha_creacion": "2025-11-05T20:51:30.648Z",
+    "fecha_recibida": "2025-11-05T21:53:44.632Z",
+    "fecha_estimada": null,
+    "subtotal": "6000.00",
+    "impuestos": "1080.00",
+    "total": "7080.00",
+    "notas": "",
+    "facturada_en_caja": true,
+    "fecha_facturada": "2025-11-05T21:53:47.400Z"
+  }
+},
+{
+  "model": "compras.ordencompra",
+  "pk": 5,
+  "fields": {
+    "proveedor": 1,
+    "creada_por": 1,
+    "estado": "cancelada",
+    "fecha_creacion": "2025-11-05T21:11:59.571Z",
+    "fecha_recibida": null,
+    "fecha_estimada": null,
+    "subtotal": "0.00",
+    "impuestos": "0.00",
+    "total": "0.00",
+    "notas": "",
+    "facturada_en_caja": false,
+    "fecha_facturada": null
+  }
+},
+{
+  "model": "compras.ordencompra",
+  "pk": 6,
+  "fields": {
+    "proveedor": 2,
+    "creada_por": 3,
+    "estado": "recibida",
+    "fecha_creacion": "2025-11-06T02:44:14.912Z",
+    "fecha_recibida": "2025-11-06T02:46:34.328Z",
+    "fecha_estimada": null,
+    "subtotal": "265000.00",
+    "impuestos": "47700.00",
+    "total": "312700.00",
+    "notas": "",
+    "facturada_en_caja": true,
+    "fecha_facturada": "2025-11-06T15:16:20.373Z"
+  }
+},
+{
+  "model": "compras.ordencompra",
+  "pk": 7,
+  "fields": {
+    "proveedor": 3,
+    "creada_por": 1,
+    "estado": "recibida",
+    "fecha_creacion": "2025-11-06T05:20:24.214Z",
+    "fecha_recibida": "2025-11-06T05:21:20.151Z",
+    "fecha_estimada": null,
+    "subtotal": "6000.00",
+    "impuestos": "1080.00",
+    "total": "7080.00",
+    "notas": "",
+    "facturada_en_caja": true,
+    "fecha_facturada": "2025-11-06T05:45:39.314Z"
+  }
+},
+{
+  "model": "compras.ordencompra",
+  "pk": 8,
+  "fields": {
+    "proveedor": 3,
+    "creada_por": 1,
+    "estado": "recibida",
+    "fecha_creacion": "2025-11-06T15:15:24.185Z",
+    "fecha_recibida": "2025-11-06T15:15:34.789Z",
+    "fecha_estimada": null,
+    "subtotal": "18200.00",
+    "impuestos": "3276.00",
+    "total": "21476.00",
+    "notas": "",
+    "facturada_en_caja": true,
+    "fecha_facturada": "2025-11-06T15:15:37.695Z"
+  }
+},
+{
+  "model": "compras.ordencompra",
+  "pk": 9,
+  "fields": {
+    "proveedor": 1,
+    "creada_por": 1,
+    "estado": "recibida",
+    "fecha_creacion": "2025-11-06T17:30:26.226Z",
+    "fecha_recibida": "2025-11-06T17:30:33.006Z",
+    "fecha_estimada": null,
+    "subtotal": "200.00",
+    "impuestos": "36.00",
+    "total": "236.00",
+    "notas": "",
+    "facturada_en_caja": true,
+    "fecha_facturada": "2025-11-06T17:30:34.795Z"
+  }
+},
+{
+  "model": "compras.ordencompraitem",
+  "pk": 1,
+  "fields": {
+    "orden": 2,
+    "producto": 4,
+    "cantidad": 1,
+    "costo_unitario": "180.00",
+    "total_costo": "180.00"
+  }
+},
+{
+  "model": "compras.ordencompraitem",
+  "pk": 2,
+  "fields": {
+    "orden": 2,
+    "producto": 2,
+    "cantidad": 1,
+    "costo_unitario": "5000.00",
+    "total_costo": "5000.00"
+  }
+},
+{
+  "model": "compras.ordencompraitem",
+  "pk": 3,
+  "fields": {
+    "orden": 2,
+    "producto": 3,
+    "cantidad": 1,
+    "costo_unitario": "100.00",
+    "total_costo": "100.00"
+  }
+},
+{
+  "model": "compras.ordencompraitem",
+  "pk": 4,
+  "fields": {
+    "orden": 2,
+    "producto": 1,
+    "cantidad": 1,
+    "costo_unitario": "10000.00",
+    "total_costo": "10000.00"
+  }
+},
+{
+  "model": "compras.ordencompraitem",
+  "pk": 5,
+  "fields": {
+    "orden": 3,
+    "producto": 4,
+    "cantidad": 10,
+    "costo_unitario": "160.00",
+    "total_costo": "1600.00"
+  }
+},
+{
+  "model": "compras.ordencompraitem",
+  "pk": 6,
+  "fields": {
+    "orden": 4,
+    "producto": 5,
+    "cantidad": 10,
+    "costo_unitario": "600.00",
+    "total_costo": "6000.00"
+  }
+},
+{
+  "model": "compras.ordencompraitem",
+  "pk": 7,
+  "fields": {
+    "orden": 6,
+    "producto": 6,
+    "cantidad": 10,
+    "costo_unitario": "1500.00",
+    "total_costo": "15000.00"
+  }
+},
+{
+  "model": "compras.ordencompraitem",
+  "pk": 8,
+  "fields": {
+    "orden": 6,
+    "producto": 7,
+    "cantidad": 10,
+    "costo_unitario": "25000.00",
+    "total_costo": "250000.00"
+  }
+},
+{
+  "model": "compras.ordencompraitem",
+  "pk": 9,
+  "fields": {
+    "orden": 7,
+    "producto": 8,
+    "cantidad": 100,
+    "costo_unitario": "60.00",
+    "total_costo": "6000.00"
+  }
+},
+{
+  "model": "compras.ordencompraitem",
+  "pk": 10,
+  "fields": {
+    "orden": 8,
+    "producto": 9,
+    "cantidad": 110,
+    "costo_unitario": "160.00",
+    "total_costo": "17600.00"
+  }
+},
+{
+  "model": "compras.ordencompraitem",
+  "pk": 11,
+  "fields": {
+    "orden": 8,
+    "producto": 8,
+    "cantidad": 10,
+    "costo_unitario": "60.00",
+    "total_costo": "600.00"
+  }
+},
+{
+  "model": "compras.ordencompraitem",
+  "pk": 12,
+  "fields": {
+    "orden": 9,
+    "producto": 3,
+    "cantidad": 2,
+    "costo_unitario": "100.00",
+    "total_costo": "200.00"
+  }
+},
+{
+  "model": "compras.autorizacioncompra",
+  "pk": 1,
+  "fields": {
+    "orden": 3,
+    "solicitada_por": 1,
+    "fecha_solicitud": "2025-11-05T21:37:28.961Z",
+    "estado": "pendiente",
+    "notas": "Autorizaci≤n solicitada por fondos insuficientes en caja del vendedor.",
+    "aprobada_por": null,
+    "fecha_aprobacion": null,
+    "sesion_caja_aprobada": null
+  }
+},
+{
+  "model": "compras.autorizacioncompra",
+  "pk": 2,
+  "fields": {
+    "orden": 6,
+    "solicitada_por": 3,
+    "fecha_solicitud": "2025-11-06T02:47:14.950Z",
+    "estado": "pendiente",
+    "notas": "Autorizaci≤n solicitada por fondos insuficientes en caja del vendedor.",
+    "aprobada_por": null,
+    "fecha_aprobacion": null,
+    "sesion_caja_aprobada": null
+  }
+},
+{
+  "model": "compras.autorizacioncompra",
+  "pk": 3,
+  "fields": {
+    "orden": 6,
+    "solicitada_por": 1,
+    "fecha_solicitud": "2025-11-06T02:47:49.349Z",
+    "estado": "pendiente",
+    "notas": "Autorizaci≤n solicitada por fondos insuficientes en caja del vendedor.",
+    "aprobada_por": null,
+    "fecha_aprobacion": null,
+    "sesion_caja_aprobada": null
+  }
+},
+{
+  "model": "compras.autorizacioncompra",
+  "pk": 4,
+  "fields": {
+    "orden": 6,
+    "solicitada_por": 1,
+    "fecha_solicitud": "2025-11-06T03:46:43.475Z",
+    "estado": "pendiente",
+    "notas": "Autorizaci≤n solicitada por fondos insuficientes en caja del vendedor.",
+    "aprobada_por": null,
+    "fecha_aprobacion": null,
+    "sesion_caja_aprobada": null
+  }
+},
+{
+  "model": "compras.autorizacioncompra",
+  "pk": 5,
+  "fields": {
+    "orden": 7,
+    "solicitada_por": 1,
+    "fecha_solicitud": "2025-11-06T05:21:26.513Z",
+    "estado": "pendiente",
+    "notas": "Autorizaci≤n solicitada por fondos insuficientes en caja del vendedor.",
+    "aprobada_por": null,
+    "fecha_aprobacion": null,
+    "sesion_caja_aprobada": null
+  }
+},
+{
+  "model": "compras.autorizacioncompra",
+  "pk": 6,
+  "fields": {
+    "orden": 7,
+    "solicitada_por": 1,
+    "fecha_solicitud": "2025-11-06T05:30:12.543Z",
+    "estado": "pendiente",
+    "notas": "Autorizaci≤n solicitada por fondos insuficientes en caja del vendedor.",
+    "aprobada_por": null,
+    "fecha_aprobacion": null,
+    "sesion_caja_aprobada": null
+  }
+},
+{
+  "model": "usuarios.perfilusuario",
+  "pk": 1,
+  "fields": {
+    "usuario": 1,
+    "rol": "admin",
+    "activo": true,
+    "acceso_inventario": true,
+    "acceso_pos": true,
+    "acceso_taller": true,
+    "acceso_compras": true,
+    "acceso_crm": true,
+    "acceso_usuarios": true
+  }
+},
+{
+  "model": "usuarios.perfilusuario",
+  "pk": 2,
+  "fields": {
+    "usuario": 2,
+    "rol": "tecnico",
+    "activo": true,
+    "acceso_inventario": true,
+    "acceso_pos": false,
+    "acceso_taller": true,
+    "acceso_compras": false,
+    "acceso_crm": false,
+    "acceso_usuarios": false
+  }
+},
+{
+  "model": "usuarios.perfilusuario",
+  "pk": 3,
+  "fields": {
+    "usuario": 3,
+    "rol": "vendedor",
+    "activo": true,
+    "acceso_inventario": true,
+    "acceso_pos": true,
+    "acceso_taller": false,
+    "acceso_compras": true,
+    "acceso_crm": true,
+    "acceso_usuarios": false
+  }
+}
+]

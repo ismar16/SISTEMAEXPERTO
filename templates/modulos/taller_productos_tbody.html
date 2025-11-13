@@ -1,0 +1,20 @@
+{% for p in productos %}
+<tr>
+  <td>{{ p.sku }}</td>
+  <td>{{ p.nombre }}</td>
+  <td class="text-end">{{ p.stock }}</td>
+  <td class="text-end">C$ {{ p.costo_adquisicion }}</td>
+  <td class="text-center">
+    {% if read_only %}
+      <button type="button" class="btn btn-outline-secondary btn-sm" disabled>Bloqueado</button>
+    {% else %}
+      <button type="button" class="btn btn-outline-secondary btn-sm"
+              onclick="agregarRepuesto({{ p.id }}, '{{ p.nombre|escapejs }}', {{ p.costo_adquisicion }})">Agregar</button>
+    {% endif %}
+  </td>
+</tr>
+{% empty %}
+<tr>
+  <td colspan="5" class="text-center text-muted">Sin resultados</td>
+</tr>
+{% endfor %}

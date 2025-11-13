@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}CRM{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">CRM / Inicio</h2>
+  <div class="d-flex gap-2">
+    <a href="{% url 'crm_clientes' %}" class="btn btn-primary">Ver clientes</a>
+    <a href="{% url 'crm_cliente_nuevo' %}" class="btn btn-outline-success">Nuevo cliente</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-md-4">
+    <div class="card border-0 bg-light">
+      <div class="card-body py-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="text-muted">Clientes registrados</span>
+          <strong>{{ clientes_total }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

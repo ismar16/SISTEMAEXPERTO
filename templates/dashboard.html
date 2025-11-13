@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="py-3">
+    <h1 class="h3 mb-4">Resumen general</h1>
+
+    <!-- Tarjetas principales -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="card border-0">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted">Productos</div>
+                            <div class="h4 fw-bold text-primary">{{ productos_total }}</div>
+                        </div>
+                        <span class="badge bg-primary">Inventario</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="card border-0">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted">Bajo stock</div>
+                            <div class="h4 fw-bold text-success">{{ productos_bajo_stock }}</div>
+                        </div>
+                        <span class="badge bg-success">Stock</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="card border-0">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted">Órdenes activas</div>
+                            <div class="h4 fw-bold text-primary">{{ ordenes_servicio_activas }}</div>
+                        </div>
+                        <span class="badge bg-primary">Taller</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="card border-0">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted">Ventas (7 días)</div>
+                            <div class="h4 fw-bold text-success">{{ ventas_semana }}</div>
+                        </div>
+                        <span class="badge bg-success">POS</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjetas secundarias -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-lg-6">
+            <div class="card border-0">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Compras pendientes</span>
+                    <span class="badge bg-primary">{{ compras_pendientes }}</span>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-0">Órdenes de compra por recibir.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-6">
+            <div class="card border-0">
+                <div class="card-header bg-white">
+                    <span class="fw-semibold">Movimientos recientes (Kardex)</span>
+                </div>
+                <div class="card-body">
+                    {% if movimientos_recientes %}
+                        <ul class="list-group list-group-flush">
+                            {% for m in movimientos_recientes %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="small text-muted">{{ m.fecha|date:"d/m/Y H:i" }}</div>
+                                        <div class="fw-semibold">{{ m.producto.nombre }}</div>
+                                        <div class="small text-muted">{{ m.get_tipo_display }} · x{{ m.cantidad }}</div>
+                                    </div>
+                                    <span class="badge {% if m.tipo == 'salida_venta' or m.tipo == 'salida_reparacion' %}bg-primary{% else %}bg-success{% endif %}">
+                                        {{ m.tipo }}
+                                    </span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-muted mb-0">Sin movimientos recientes.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+</div>
+{% endblock %}

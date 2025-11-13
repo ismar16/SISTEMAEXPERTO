@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Servicios de Taller{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Servicios de Taller</h2>
+  <div>
+    <a href="{% url 'taller_servicio_nuevo' %}" class="btn btn-success">Nuevo servicio</a>
+  </div>
+ </div>
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-4">
+    <input type="text" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Buscar por nombre">
+  </div>
+  <div class="col-12 col-md-2">
+    <button type="submit" class="btn btn-outline-primary w-100">Buscar</button>
+  </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Nombre</th>
+          <th>Precio</th>
+          <th>Activo</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in servicios %}
+          <tr>
+            <td class="text-muted">{{ s.id }}</td>
+            <td class="fw-medium">{{ s.nombre }}</td>
+  <td class="text-end">C$ {{ s.precio }}</td>
+            <td>{% if s.activo %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+            <td>
+              <a href="{% url 'taller_servicio_editar' s.id %}" class="btn btn-sm btn-outline-primary">Editar</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" class="text-muted">Sin servicios</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
