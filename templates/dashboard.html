@@ -102,6 +102,52 @@
                 </div>
             </div>
         </div>
+        <div class="col-12">
+            <div class="card border-0">
+                <div class="card-header bg-white">
+                    <span class="fw-semibold">Estado de Cajas</span>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Caja</th>
+                                    <th>Vendedor</th>
+                                    <th>Estado</th>
+                                    <th class="text-end">Saldo</th>
+                                    <th class="text-center">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for e in estado_cajas %}
+                                <tr>
+                                    <td>{{ e.caja.nombre }}</td>
+                                    <td>{{ e.vendedor|default:'—' }}</td>
+                                    <td>
+                                        {% if e.estado == 'Abierta' %}
+                                            <span class="badge text-bg-success">Abierta</span>
+                                            {% if e.sesion %}<small class="text-muted">#{{ e.sesion.id }}</small>{% endif %}
+                                        {% else %}
+                                            <span class="badge text-bg-secondary">Cerrada</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">C$ {{ e.saldo|floatformat:2 }}</td>
+                                    <td class="text-center">
+                                        <a class="btn btn-outline-primary btn-sm" href="{% url 'pos_home' %}">Ver detalle</a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-muted text-center">Sin cajas registradas</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
     
 </div>

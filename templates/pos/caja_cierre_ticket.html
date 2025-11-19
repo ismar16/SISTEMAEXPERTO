@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Ticket de Cierre de Caja</title>
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 12px; }
+    .ticket { width: 280px; margin: 0 auto; }
+    .text-end { text-align: right; }
+    .text-center { text-align: center; }
+    .muted { color: #777; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 4px 0; }
+    hr { border: none; border-top: 1px dashed #999; margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <div class="ticket">
+    <div class="text-center">
+      <strong>{{ negocio.nombre }}</strong><br>
+      <span class="muted">{{ negocio.direccion }}</span>
+    </div>
+    <hr>
+    <div>
+      <div><strong>Caja:</strong> {{ caja.nombre }}</div>
+      <div><strong>Vendedor:</strong> {{ usuario.username }}</div>
+      <div><strong>Fecha:</strong> {{ fecha|date:"Y-m-d H:i" }}</div>
+    </div>
+    <hr>
+    <table>
+      <tbody>
+        <tr><td>Ingresos</td><td class="text-end">C$ {{ ingresos|floatformat:2 }}</td></tr>
+        <tr><td>Retiros</td><td class="text-end">C$ {{ retiros|floatformat:2 }}</td></tr>
+        <tr><td>Saldo inicial</td><td class="text-end">C$ {{ saldo_inicial|floatformat:2 }}</td></tr>
+        <tr><td><strong>Saldo final</strong></td><td class="text-end"><strong>C$ {{ saldo_final|floatformat:2 }}</strong></td></tr>
+      </tbody>
+    </table>
+    <hr>
+    <div class="text-center">
+      <small>Gracias por su trabajo</small>
+    </div>
+  </div>
+  <script>
+    window.addEventListener('load', function(){ try { window.print(); } catch (e) {} });
+  </script>
+</body>
+</html>

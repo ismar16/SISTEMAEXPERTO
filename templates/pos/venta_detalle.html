@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Recibo de Venta #{{ venta.id }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 800px;">
+    <div class="d-flex justify-content-between align-items-center mb-4 d-print-none">
+        <h4 class="fw-bold mb-0">Detalle de Transacción</h4>
+        <div>
+            <a href="{% url 'pos_ventas' %}" class="btn btn-outline-secondary me-2">Volver</a>
+            <button onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer me-2"></i>Imprimir Recibo</button>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm" id="printable-area">
+        <div class="card-body p-5">
+            <!-- Header Factura -->
+            <div class="text-center mb-5">
+                <h2 class="fw-bold text-primary mb-1">TIENDA MÓVIL</h2>
+                <p class="text-muted mb-0">Recibo de Venta</p>
+                <small class="text-muted">RUC: J000000000 | Tel: 8888-8888</small>
+            </div>
+
+            <!-- Info Meta -->
+            <div class="row justify-content-between mb-4">
+                <div class="col-sm-6">
+                    <h6 class="fw-bold">Cliente:</h6>
+                    <p class="mb-1">{{ venta.cliente.nombre|default:"Consumidor Final" }}</p>
+                    {% if venta.cliente.telefono %}<small class="d-block text-muted">{{ venta.cliente.telefono }}</small>{% endif %}
+                </div>
+                <div class="col-sm-6 text-sm-end">
+                    <h6 class="fw-bold">Detalles:</h6>
+                    <ul class="list-unstyled mb-0">
+                        <li><strong>N° Recibo:</strong> #{{ venta.id|stringformat:"06d" }}</li>
+                        <li><strong>Fecha:</strong> {{ venta.fecha|date:"d/m/Y H:i" }}</li>
+                        <li><strong>Le atendió:</strong> {{ venta.vendedor.username }}</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Tabla Items -->
+            <div class="table-responsive mb-4">
+                <table class="table table-borderless">
+                    <thead class="border-bottom">
+                        <tr>
+                            <th>Descripción</th>
+                            <th class="text-center">Cant.</th>
+                            <th class="text-end">Precio Unit.</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr>
+                            <td>
+                                {% if item.tipo == 'servicio' %}
+                                    <span class="badge bg-info text-dark me-1">Servicio</span>
+                                    {{ item.orden_servicio.equipo_tipo|default:"Reparación" }} - OT #{{ item.orden_servicio.id }}
+                                {% else %}
+                                    {{ item.producto.nombre }}
+                                    {% if item.producto.usa_serial %}
+                                        <br><small class="text-muted fst-italic ms-2">SN/IMEI: (Ver Kardex)</small>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                            <td class="text-center">{{ item.cantidad }}</td>
+                            <td class="text-end">{{ item.precio_unitario|floatformat:2 }}</td>
+                            <td class="text-end fw-bold">{{ item.total_precio|floatformat:2 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Totales -->
+            <div class="row justify-content-end">
+                <div class="col-md-5">
+                    <div class="border-top pt-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Subtotal</span>
+                            <span>C$ {{ venta.subtotal|floatformat:2 }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-muted">Impuestos (0%)</span>
+                            <span>C$ 0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center py-2 bg-light px-2 rounded">
+                            <span class="fw-bold fs-5">Total Pagado</span>
+                            <span class="fw-bold fs-4 text-primary">C$ {{ venta.total|floatformat:2 }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="text-center mt-5 pt-4 border-top">
+                <p class="text-muted small mb-1">¡Gracias por su preferencia!</p>
+                <small class="text-muted fst-italic">No se aceptan devoluciones después de 30 días.</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if auto_print %}
+<script>
+    window.addEventListener('load', function() {
+        setTimeout(function() { window.print(); }, 500);
+    });
+</script>
+{% endif %}
+{% endblock %}

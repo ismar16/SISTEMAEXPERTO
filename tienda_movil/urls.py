@@ -21,7 +21,7 @@ from . import views
 
 urlpatterns = [
     # La raíz sirve el login directamente; si ya estás autenticado te manda al dashboard
-    path('', LoginView.as_view(template_name='modulos/login.html', redirect_authenticated_user=True), name='home'),
+    path('', LoginView.as_view(template_name='usuarios/login.html', redirect_authenticated_user=True), name='home'),
     path('dashboard/', views.dashboard, name='dashboard'),
     path('inventario/', include('inventario.urls')),
     path('pos/', include('pos.urls')),

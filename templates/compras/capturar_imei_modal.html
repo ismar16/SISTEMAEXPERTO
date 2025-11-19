@@ -1,0 +1,192 @@
+<div class="modal-header">
+  <div class="d-flex flex-column">
+    <h5 class="modal-title">Capturar IMEIs · OC #{{ orden.id }}</h5>
+    <div class="text-muted small">{{ orden.proveedor.nombre }}</div>
+  </div>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+  {% if not serial_items %}
+    <div class="alert alert-info">No hay productos que requieran IMEI/serial en esta orden.</div>
+  {% else %}
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="small text-muted">Completadas: <span id="globalCount">0</span> / <span id="globalTotal">0</span></div>
+    <div class="progress" style="width:200px;height:6px;">
+      <div class="progress-bar" id="globalPb" style="width:0%;"></div>
+    </div>
+  </div>
+  <form method="post" action="{% url 'compras_orden_capturar_imei' orden.id %}" id="formCapturaImeis" hx-post="{% url 'compras_orden_capturar_imei' orden.id %}" hx-target="#capturaImeisModalContent" hx-swap="innerHTML" hx-indicator="#page-indicator">
+    {% csrf_token %}
+    {% if errores %}
+      <div class="alert alert-danger">{{ errores|join:', ' }}</div>
+    {% endif %}
+    <div class="accordion" id="imeiAccordion">
+      {% for sec in serial_items %}
+        {% with it=sec.item %}
+        <div class="accordion-item">
+          <h2 class="accordion-header" id="h_{{ it.id }}">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c_{{ it.id }}" aria-expanded="false" aria-controls="c_{{ it.id }}">
+              {{ it.producto.nombre }} · Cantidad: {{ it.cantidad }} · C$ {{ it.costo_unitario }}
+            </button>
+          </h2>
+          <div id="c_{{ it.id }}" class="accordion-collapse collapse" aria-labelledby="h_{{ it.id }}" data-bs-parent="#imeiAccordion">
+            <div class="accordion-body">
+              <div class="row g-3 align-items-center mb-2">
+                <div class="col-12 col-md-7"></div>
+                <div class="col-12 col-md-5">
+                  <div class="form-label small mb-1">Condición</div>
+                  <div class="cond-inline">
+                    <div class="form-check form-check-inline">
+                      <input class="form-check-input" type="radio" name="condicion_{{ it.id }}" id="c_nuevo_{{ it.id }}" value="nuevo" checked>
+                      <label class="form-check-label" for="c_nuevo_{{ it.id }}">Nuevo</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                      <input class="form-check-input" type="radio" name="condicion_{{ it.id }}" id="c_usado_{{ it.id }}" value="usado">
+                      <label class="form-check-label" for="c_usado_{{ it.id }}">Usado</label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle table-striped">
+                  <thead class="table-light">
+                    <tr>
+                      <th style="width:48px">#</th>
+                      <th>IMEI 1</th>
+                      <th>IMEI 2 (opcional)</th>
+                      <th>Color</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for idx in sec.rango %}
+                    <tr>
+                      <td class="text-muted">{{ idx }}</td>
+                      <td><input type="text" name="imei_1_{{ it.id }}_{{ idx }}" class="form-control form-control-sm imei-input" placeholder="IMEI 1" required pattern="[0-9]{15}" maxlength="15" data-item-id="{{ it.id }}"></td>
+                      <td><input type="text" name="imei_2_{{ it.id }}_{{ idx }}" class="form-control form-control-sm imei-input" placeholder="IMEI 2" pattern="[0-9]{15}" maxlength="15" data-item-id="{{ it.id }}"></td>
+                      <td>
+                        <input type="text" name="color_{{ it.id }}_{{ idx }}" class="form-control form-control-sm" list="colores_def" placeholder="Color">
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+              <div class="mt-2">
+                <div class="progress" style="height: 6px;">
+                  <div class="progress-bar" id="pb_{{ it.id }}" role="progressbar" style="width: 0%;"></div>
+                </div>
+                <div class="small text-muted mt-1">IMEIs ingresados: <span id="count_{{ it.id }}">0</span> / {{ it.cantidad }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endwith %}
+      {% endfor %}
+    </div>
+    {% if non_serial_count and non_serial_count > 0 %}
+    <div class="mb-3">
+      <label class="form-label">Condición para productos sin IMEI</label>
+      <select name="condicion_no_serial" class="form-select">
+        <option value="nuevo">Nuevo</option>
+        <option value="usado">Usado</option>
+      </select>
+      <div class="form-text">Aplicará a {{ non_serial_count }} unidades sin IMEI.</div>
+    </div>
+    {% endif %}
+  </form>
+  {% endif %}
+</div>
+<datalist id="colores_def">
+  {% for c in colores_def %}
+    <option value="{{ c }}"></option>
+  {% endfor %}
+ </datalist>
+<div class="modal-footer sticky-bottom bg-white border-top">
+  <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+  {% if serial_items %}
+  <button type="button" class="btn btn-outline-primary" id="nextItemBtn">Siguiente</button>
+  <button type="submit" form="formCapturaImeis" class="btn btn-success" id="submitBtn">Guardar IMEIs y recibir</button>
+  {% endif %}
+</div>
+<script>
+  (function(){
+    // Compact styles for modal elements
+    try {
+      const style = document.createElement('style');
+      style.textContent = `.imei-block .table thead th{font-size:.85rem}
+        .imei-block .table td input{padding:.2rem .4rem}
+        .imei-block .progress{margin-top:.25rem}
+        .cond-inline .form-check-label{font-size:.85rem}
+        .cond-inline .form-check-input{margin-right:.25rem}
+        .modal-footer.sticky-bottom{position:sticky;bottom:0}`;
+      document.head.appendChild(style);
+    } catch(e) {}
+    function updateCounts(){
+      const inputs = document.querySelectorAll('.imei-input[required]');
+      const counts = {};
+      inputs.forEach(inp => {
+        const id = inp.getAttribute('data-item-id');
+        counts[id] = counts[id] || {entered:0, total:0};
+        counts[id].total++;
+        const val = (inp.value||'').replace(/\D/g,'');
+        inp.value = val;
+        if (val.length === 15) { inp.classList.remove('is-invalid'); counts[id].entered++; } else { inp.classList.add('is-invalid'); }
+      });
+      let allOk = true;
+      Object.keys(counts).forEach(id => {
+        const el = document.getElementById('count_'+id);
+        if (el) el.textContent = counts[id].entered;
+        const pb = document.getElementById('pb_'+id);
+        if (pb) pb.style.width = Math.min(100, Math.round((counts[id].entered/(counts[id].total||1))*100)) + '%';
+        if (counts[id].entered !== counts[id].total) allOk = false;
+      });
+      let totalEntered = 0, totalRequired = 0;
+      Object.keys(counts).forEach(id => { totalEntered += counts[id].entered; totalRequired += counts[id].total; });
+      const gCount = document.getElementById('globalCount');
+      const gTotal = document.getElementById('globalTotal');
+      const gPb = document.getElementById('globalPb');
+      if (gCount) gCount.textContent = totalEntered;
+      if (gTotal) gTotal.textContent = totalRequired;
+      if (gPb) gPb.style.width = Math.min(100, Math.round((totalEntered/(totalRequired||1))*100)) + '%';
+      const btn = document.getElementById('submitBtn');
+      if (btn) btn.disabled = !(totalEntered === totalRequired && totalRequired > 0);
+      const nextBtn = document.getElementById('nextItemBtn');
+      const open = document.querySelector('.accordion-collapse.show');
+      let canNext = false;
+      if (open) {
+        const openId = (open.id||'').split('_').pop();
+        const c = counts[openId];
+        if (c && c.entered === c.total) canNext = true;
+      }
+      if (nextBtn) nextBtn.disabled = !canNext;
+    }
+    function focusFirst(){
+      const first = document.querySelector('.imei-input[required]');
+      if (first) try { first.focus(); } catch(e) {}
+    }
+    document.addEventListener('input', function(e){
+      if (e.target.classList.contains('imei-input')) updateCounts();
+    });
+    window.addEventListener('DOMContentLoaded', function(){ updateCounts(); focusFirst(); });
+    const nextBtn = document.getElementById('nextItemBtn');
+    nextBtn && nextBtn.addEventListener('click', function(){
+      const items = Array.from(document.querySelectorAll('.accordion-item'));
+      const open = document.querySelector('.accordion-collapse.show');
+      let idx = items.findIndex(it => it.querySelector('.accordion-collapse') === open);
+      if (idx >= 0 && idx + 1 < items.length) {
+        const nextCollapse = items[idx+1].querySelector('.accordion-collapse');
+        if (nextCollapse) {
+          try { new bootstrap.Collapse(open, {toggle:true}); } catch(e) {}
+          try { new bootstrap.Collapse(nextCollapse, {toggle:true}); } catch(e) {}
+          setTimeout(function(){ const f = nextCollapse.querySelector('.imei-input[required]'); if (f) f.focus(); }, 200);
+        }
+      }
+    });
+    document.body.addEventListener('shown.bs.collapse', function(){ updateCounts(); });
+    const form = document.getElementById('formCapturaImeis');
+    form && form.addEventListener('submit', function(e){
+      const reqs = document.querySelectorAll('.imei-input[required]');
+      for (const inp of reqs) { const val = (inp.value||'').replace(/\D/g,''); if (val.length !== 15) { e.preventDefault(); inp.focus(); return; } }
+    });
+  })();
+</script>

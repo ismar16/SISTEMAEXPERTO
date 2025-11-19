@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+{% block title %}{% if object %}Editar Orden de Compra{% else %}Nueva Orden de Compra{% endif %}{% endblock %}
+
+{% block content %}
+<h2 class="mb-3">{% if object %}Editar Orden de Compra{% else %}Nueva Orden de Compra{% endif %}</h2>
+<form id="ordenCompraForm" method="post" class="card p-3">
+  {% csrf_token %}
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-header">Datos de la Orden</div>
+        <div class="card-body">
+          <div class="mb-2">
+            <label class="form-label">Proveedor</label>
+            {{ form.proveedor }}
+            {% if form.proveedor.errors %}<div class="text-danger small">{{ form.proveedor.errors|striptags }}</div>{% endif %}
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Estado</label>
+            {{ form.estado }}
+            {% if form.estado.errors %}<div class="text-danger small">{{ form.estado.errors|striptags }}</div>{% endif %}
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Fecha estimada</label>
+            {{ form.fecha_estimada }}
+            {% if form.fecha_estimada.errors %}<div class="text-danger small">{{ form.fecha_estimada.errors|striptags }}</div>{% endif %}
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Notas</label>
+            {{ form.notas }}
+            {% if form.notas.errors %}<div class="text-danger small">{{ form.notas.errors|striptags }}</div>{% endif %}
+          </div>
+          <input type="hidden" name="items_json" id="items_json" />
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-8">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>Catálogo de Productos</span>
+          <a id="nuevoProductoBtn" class="btn btn-sm btn-outline-primary" target="_blank" title="Nuevo producto" href="{% url 'inventario_producto_nuevo' %}?next={{ request.path|urlencode }}">+</a>
+        </div>
+        <div class="card-body p-0">
+          <div id="catalogoCompraFiltros" class="p-2 d-flex gap-2 align-items-center">
+            <input type="text" name="sku" class="form-control form-control-sm" placeholder="SKU" style="max-width:160px" />
+            <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Nombre" />
+            <input type="text" name="marca" class="form-control form-control-sm" placeholder="Marca" style="max-width:160px" />
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm mb-0">
+              <thead>
+                <tr><th>SKU</th><th>Producto</th><th class="text-end">Stock</th><th class="text-end">Costo</th><th class="text-center">Acción</th></tr>
+              </thead>
+              <tbody id="productosCompraTbody"
+                     hx-get="{% url 'compras_buscar_productos' %}"
+                     hx-target="#productosCompraTbody"
+                     hx-trigger="load, change from:#catalogoCompraFiltros, keyup delay:300ms from:#catalogoCompraFiltros input, change from:#ordenCompraForm select[name='proveedor']"
+                     hx-include="#catalogoCompraFiltros input, #ordenCompraForm select[name='proveedor']"
+                     hx-indicator="#page-indicator"
+                     hx-push-url="false">
+                <tr><td colspan="5" class="text-center text-muted">Cargando catálogo...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+<div class="card mt-3">
+  <div class="card-header">Items de la Orden</div>
+  <div class="card-body p-0">
+          <table class="table table-sm mb-0">
+            <thead>
+              <tr><th>Producto</th><th class="text-center">Cant.</th><th class="text-end">Costo</th><th class="text-end">Total</th><th></th></tr>
+            </thead>
+            <tbody id="ocItemsTbody"></tbody>
+            <tfoot>
+              <tr>
+                <th colspan="3" class="text-end">Subtotal</th>
+    <th class="text-end" id="ocSubtotal">C$ 0.00</th>
+                <th></th>
+              </tr>
+              <tr>
+                <th colspan="3" class="text-end">Impuestos (18%)</th>
+    <th class="text-end" id="ocImpuestos">C$ 0.00</th>
+                <th></th>
+              </tr>
+              <tr>
+                <th colspan="3" class="text-end">Total</th>
+    <th class="text-end" id="ocTotal">C$ 0.00</th>
+                <th></th>
+              </tr>
+            </tfoot>
+          </table>
+  </div>
+</div>
+
+{# Revertido: se elimina la captura por unidad (IMEI/Color) en recepción #}
+    </div>
+  </div>
+
+        <div class="d-flex justify-content-between align-items-center gap-2 mt-3">
+          <div class="text-muted small">
+            {% if object %}
+              {% if serial_items_count %}
+                Hay {{ serial_items_count }} productos que requieren captura de IMEIs.
+              {% else %}
+                No hay productos con IMEI en esta orden.
+              {% endif %}
+            {% else %}
+              Guarda la orden y luego captura IMEIs si corresponde.
+            {% endif %}
+          </div>
+          <a href="{% url 'compras_ordenes' %}" class="btn btn-outline-secondary">Cancelar</a>
+          {% if object %}
+          <button type="button" class="btn btn-outline-success" id="capturarImeisBtn"
+                  hx-get="{% url 'compras_orden_modal_capturar_imei' object.id %}"
+                  hx-target="#capturaImeisModalContent" hx-swap="innerHTML"
+                  hx-trigger="click" hx-select="*" hx-indicator="#page-indicator" hx-push-url="false"
+                  data-bs-toggle="modal" data-bs-target="#capturaImeisModal">Capturar IMEIs</button>
+          {% else %}
+          <button type="button" class="btn btn-outline-success" disabled title="Guarda la orden para capturar IMEIs">Capturar IMEIs</button>
+          {% endif %}
+          <button type="submit" class="btn btn-primary">{% if object %}Actualizar Orden{% else %}Guardar Orden{% endif %}</button>
+        </div>
+</form>
+
+<script>
+  const ocItems = [];
+  // Pre-cargar items existentes en edición
+  {% if items_existentes_json %}
+  try {
+    const parsed = JSON.parse('{{ items_existentes_json|escapejs }}');
+    if (Array.isArray(parsed)) {
+      parsed.forEach(r => ocItems.push({
+        producto_id: r.producto_id,
+        nombre: r.nombre,
+        cantidad: parseInt(r.cantidad || 1),
+        costo: parseFloat(r.costo || 0)
+      }));
+      window.addEventListener('DOMContentLoaded', renderOcItems);
+    }
+  } catch(e) {}
+  {% endif %}
+
+  function agregarItemCompra(id, nombre, costo) {
+    const idx = ocItems.findIndex(r => r.producto_id === id);
+    if (idx >= 0) {
+      ocItems[idx].cantidad += 1;
+    } else {
+      ocItems.push({ producto_id: id, nombre, cantidad: 1, costo: parseFloat(costo || 0) });
+    }
+    renderOcItems();
+  }
+
+  function eliminarItemCompra(id) {
+    const idx = ocItems.findIndex(r => r.producto_id === id);
+    if (idx >= 0) ocItems.splice(idx, 1);
+    renderOcItems();
+  }
+
+  function renderOcItems() {
+    const tbody = document.getElementById('ocItemsTbody');
+    tbody.innerHTML = '';
+    let subtotal = 0;
+    ocItems.forEach((r, i) => {
+      const t = r.cantidad * r.costo;
+      subtotal += t;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${r.nombre}</td>
+        <td class="text-center"><input type="number" min="1" class="form-control form-control-sm" value="${r.cantidad}" onchange="ocItems[${i}].cantidad=parseInt(this.value||1); renderOcItems();" /></td>
+        <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end" value="${r.costo}" onchange="ocItems[${i}].costo=parseFloat(this.value||0); renderOcItems();" /></td>
+  <td class="text-end">C$ ${t.toFixed(2)}</td>
+        <td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="eliminarItemCompra(${r.producto_id})">Quitar</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+    const impuestos = subtotal * 0.18;
+    const total = subtotal + impuestos;
+document.getElementById('ocSubtotal').textContent = `C$ ${subtotal.toFixed(2)}`;
+document.getElementById('ocImpuestos').textContent = `C$ ${impuestos.toFixed(2)}`;
+document.getElementById('ocTotal').textContent = `C$ ${total.toFixed(2)}`;
+  }
+
+  document.getElementById('ordenCompraForm').addEventListener('submit', function(e) {
+    document.getElementById('items_json').value = JSON.stringify(ocItems);
+  });
+
+  // Abrir modal automáticamente al terminar de cargar contenido HTMX
+  (function(){
+    document.body.addEventListener('htmx:afterSwap', function(evt){
+      if (evt.target && evt.target.id === 'capturaImeisModalContent') {
+        try {
+          const modalEl = document.getElementById('capturaImeisModal');
+          const modal = new bootstrap.Modal(modalEl);
+          modal.show();
+        } catch (e) {}
+      }
+    });
+  })();
+</script>
+<script>
+  (function(){
+    const filtros = document.getElementById('catalogoCompraFiltros');
+    const proveedorSel = document.querySelector('#ordenCompraForm select[name="proveedor"]');
+    const tbody = document.getElementById('productosCompraTbody');
+    function cargarCatalogo(){
+      const base = tbody.getAttribute('hx-get');
+      const url = new URL(base, window.location.origin);
+      const sku = filtros.querySelector('input[name="sku"]').value.trim();
+      const nombre = filtros.querySelector('input[name="nombre"]').value.trim();
+      const marca = filtros.querySelector('input[name="marca"]').value.trim();
+      url.searchParams.delete('sku');
+      url.searchParams.delete('nombre');
+      url.searchParams.delete('marca');
+      url.searchParams.delete('proveedor');
+      if (sku) url.searchParams.set('sku', sku);
+      if (nombre) url.searchParams.set('nombre', nombre);
+      if (marca) url.searchParams.set('marca', marca);
+      if (proveedorSel && proveedorSel.value) url.searchParams.set('proveedor', proveedorSel.value);
+      tbody.setAttribute('hx-get', url.toString());
+      if (window.htmx && htmx.ajax) {
+        htmx.ajax('GET', url.toString(), { target: tbody, swap: 'innerHTML' });
+      }
+    }
+    document.addEventListener('DOMContentLoaded', cargarCatalogo);
+    filtros.addEventListener('keyup', function(e){ if (e.target.tagName === 'INPUT') cargarCatalogo(); });
+    filtros.addEventListener('change', cargarCatalogo);
+    proveedorSel && proveedorSel.addEventListener('change', cargarCatalogo);
+  })();
+</script>
+<script>
+  // Actualiza el enlace de "Nuevo producto" con el proveedor seleccionado actual
+  (function(){
+    const btn = document.getElementById('nuevoProductoBtn');
+    const sel = document.querySelector('#ordenCompraForm select[name="proveedor"]');
+    function updateHref(){
+      const base = btn.getAttribute('data-base') || btn.href.split('?')[0];
+      const next = encodeURIComponent('{{ request.path }}');
+      const prov = sel && sel.value ? `&proveedor=${encodeURIComponent(sel.value)}` : '';
+      btn.href = `${base}?next=${next}${prov}`;
+    }
+    // Guarda base para no perderla
+    btn.setAttribute('data-base', btn.href.split('?')[0]);
+    updateHref();
+    sel && sel.addEventListener('change', updateHref);
+    window.addEventListener('focus', function(){
+      // Al volver de crear producto, refresca el catálogo automáticamente
+      const filtros = document.getElementById('catalogoCompraFiltros');
+      if (filtros) {
+        filtros.dispatchEvent(new Event('change'));
+      }
+    });
+  })();
+</script>
+{# Revertido: se elimina el script de generación de filas por unidad #}
+<!-- Modal Captura IMEIs -->
+<div class="modal fade" id="capturaImeisModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen">
+    <div class="modal-content" id="capturaImeisModalContent">
+      <!-- contenido HTMX -->
+    </div>
+  </div>
+ </div>
+{% endblock %}

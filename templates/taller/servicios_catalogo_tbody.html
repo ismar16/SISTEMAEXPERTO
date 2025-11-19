@@ -1,0 +1,18 @@
+{% for s in servicios %}
+<tr>
+  <td>{{ s.nombre }}</td>
+  <td class="text-end">C$ {{ s.precio }}</td>
+  <td class="text-center">
+    {% if read_only %}
+      <button type="button" class="btn btn-outline-secondary btn-sm" disabled>Bloqueado</button>
+    {% else %}
+      <button type="button" class="btn btn-outline-primary btn-sm"
+              onclick="agregarServicio({{ s.id }}, '{{ s.nombre|escapejs }}', {{ s.precio }} )">Agregar</button>
+    {% endif %}
+  </td>
+</tr>
+{% empty %}
+<tr>
+  <td colspan="3" class="text-center text-muted">No hay servicios.</td>
+  </tr>
+{% endfor %}

@@ -68,12 +68,12 @@ def home(request):
         'estado_actual': estado,
         'status_list': status_list,
     }
-    return render(request, 'modulos/taller.html', context)
+    return render(request, 'taller/home.html', context)
 
 
 class OrdenServicioListView(LoginRequiredMixin, ListView):
     model = OrdenServicio
-    template_name = 'modulos/taller_ordenes_list.html'
+    template_name = 'taller/ordenes_list.html'
     context_object_name = 'ordenes'
     ordering = ['-fecha_ingreso']
     paginate_by = 25
@@ -93,7 +93,7 @@ class OrdenServicioListView(LoginRequiredMixin, ListView):
 class OrdenServicioCreateView(LoginRequiredMixin, CreateView):
     model = OrdenServicio
     form_class = OrdenServicioForm
-    template_name = 'modulos/taller_orden_form.html'
+    template_name = 'taller/orden_form.html'
     success_url = reverse_lazy('taller_ordenes')
 
     def get_context_data(self, **kwargs):
@@ -110,7 +110,7 @@ class OrdenServicioCreateView(LoginRequiredMixin, CreateView):
                 'id': p.id,
                 'sku': p.sku,
                 'nombre': p.nombre,
-                'costo_adquisicion': 0,
+                'costo_adquisicion': float(getattr(p, 'costo_adquisicion', 0) or 0),
                 'stock': getattr(p, 'stock_disp', 0),
             }
             for p in productos_qs
@@ -175,14 +175,14 @@ class OrdenServicioCreateView(LoginRequiredMixin, CreateView):
 class OrdenServicioUpdateView(LoginRequiredMixin, UpdateView):
     model = OrdenServicio
     form_class = OrdenServicioForm
-    template_name = 'modulos/taller_orden_form.html'
+    template_name = 'taller/orden_form.html'
     success_url = reverse_lazy('taller_ordenes')
 
     def _is_editor(self, user):
         try:
             from usuarios.models import PerfilUsuario
             perfil = PerfilUsuario.objects.get(usuario=user)
-            return perfil.rol == PerfilUsuario.Rol.TECNICO and perfil.activo
+            return perfil.activo and perfil.rol in (PerfilUsuario.Rol.TECNICO, PerfilUsuario.Rol.ADMIN)
         except Exception:
             return False
 
@@ -369,7 +369,7 @@ def orden_servicio_detalle(request, pk):
         orden = OrdenServicio.objects.select_related('cliente', 'tecnico').get(pk=pk)
     except OrdenServicio.DoesNotExist:
         messages.error(request, 'Orden de servicio no encontrada.')
-        return render(request, 'modulos/taller_orden_detalle.html', {'orden': None})
+        return render(request, 'taller/orden_detalle.html', {'orden': None})
     items = list(orden.items.select_related('producto').all())
     servicios = list(orden.servicios.select_related('servicio').all())
     context = {
@@ -377,7 +377,7 @@ def orden_servicio_detalle(request, pk):
         'items': items,
         'servicios': servicios,
     }
-    return render(request, 'modulos/taller_orden_detalle.html', context)
+    return render(request, 'taller/orden_detalle.html', context)
 
 
 def buscar_servicios_pendientes(request):
@@ -391,7 +391,7 @@ def buscar_servicios_pendientes(request):
         else:
             qs = qs.filter(cliente__nombre__icontains=q)
     qs = qs.select_related('cliente').order_by('-fecha_actualizacion')[:20]
-    return render(request, 'modulos/taller_servicios_pendientes.html', {'ordenes': qs})
+    return render(request, 'taller/servicios_pendientes.html', {'ordenes': qs})
 
 
 def buscar_servicios_catalogo(request):
@@ -402,12 +402,15 @@ def buscar_servicios_catalogo(request):
         servicios = servicios.filter(nombre__icontains=q)
     if not (request.headers.get('HX-Request')):
         return redirect('taller_servicios')
-    return render(request, 'modulos/taller_servicios_catalogo_tbody.html', {'servicios': servicios})
+    template = 'taller/servicios_catalogo_tbody.html'
+    if request.GET.get('modal') == '1':
+        template = 'taller/servicios_catalogo_modal_tbody.html'
+    return render(request, template, {'servicios': servicios})
 
 
 class ServicioListView(LoginRequiredMixin, ListView):
     model = Servicio
-    template_name = 'modulos/taller_servicios_list.html'
+    template_name = 'taller/servicios_list.html'
     context_object_name = 'servicios'
     ordering = ['nombre']
 
@@ -422,14 +425,14 @@ class ServicioListView(LoginRequiredMixin, ListView):
 class ServicioCreateView(LoginRequiredMixin, CreateView):
     model = Servicio
     form_class = ServicioForm
-    template_name = 'modulos/taller_servicio_form.html'
+    template_name = 'taller/servicio_form.html'
     success_url = reverse_lazy('taller_servicios')
 
 
 class ServicioUpdateView(LoginRequiredMixin, UpdateView):
     model = Servicio
     form_class = ServicioForm
-    template_name = 'modulos/taller_servicio_form.html'
+    template_name = 'taller/servicio_form.html'
     success_url = reverse_lazy('taller_servicios')
 
 
@@ -455,14 +458,17 @@ def buscar_productos_taller(request):
             'id': p.id,
             'sku': p.sku,
             'nombre': p.nombre,
-            'costo_adquisicion': 0,
+            'costo_adquisicion': float(getattr(p, 'costo_adquisicion', 0) or 0),
             'stock': getattr(p, 'stock_disp', 0),
         }
         for p in productos_qs
     ]
     if not (request.headers.get('HX-Request')):
         return redirect('taller_ordenes')
-    return render(request, 'modulos/taller_productos_tbody.html', {'productos': productos})
+    template = 'taller/productos_tbody.html'
+    if request.GET.get('modal') == '1':
+        template = 'taller/productos_modal_tbody.html'
+    return render(request, template, {'productos': productos})
 
 
 def cambiar_estado_orden(request, pk):

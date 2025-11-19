@@ -1,0 +1,409 @@
+{% extends 'base.html' %}
+{% block title %}Nueva Venta{% endblock %}
+
+{% block content %}
+<style>
+    .product-list-container { max-height: 600px; overflow-y: auto; }
+    .cart-sidebar { position: sticky; top: 80px; }
+    .table-products thead th { position: sticky; top: 0; background: white; z-index: 10; box-shadow: 0 2px 2px -1px rgba(0,0,0,0.1); }
+    .btn-qty { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+</style>
+
+<div class="row g-4">
+    <!-- COLUMNA IZQUIERDA: CATÁLOGO -->
+    <div class="col-lg-7 col-xl-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-bottom-0 py-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Catálogo de Productos</h5>
+                    <a href="{% url 'pos_home' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Salir</a>
+                </div>
+                
+                <!-- Filtros -->
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                            <input type="text" id="buscar-input" class="form-control border-start-0" placeholder="Buscar nombre, código, SKU..." autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <select id="categoria-select" class="form-select">
+                            <option value="">Todas las Categorías</option>
+                            {% for c in categorias %}
+                                <option value="{{ c.id }}">{{ c.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-grid">
+                        <button id="filtrar-btn" class="btn btn-dark">Filtrar</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-0 product-list-container custom-scroll">
+                <table class="table table-hover align-middle table-products mb-0">
+                    <thead class="bg-light small text-uppercase">
+                        <tr>
+                            <th class="ps-4">Producto</th>
+                            <th class="text-center">Stock</th>
+                            <th class="text-end">Precio</th>
+                            <th class="text-end pe-4">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="catalogo-tbody" 
+                           hx-get="{% url 'pos_buscar_productos' %}" 
+                           hx-trigger="filtrar from:body" 
+                           hx-target="this"
+                           hx-indicator="#page-indicator">
+                        {% include 'pos/productos_tbody.html' with productos=productos_init %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- COLUMNA DERECHA: CARRITO (STICKY) -->
+    <div class="col-lg-5 col-xl-4">
+        <div class="card border-0 shadow-lg cart-sidebar">
+            <div class="card-header bg-primary text-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-cart3 me-2"></i>Carrito de Venta</h5>
+                    <span class="badge bg-white text-primary rounded-pill" id="cart-count">0 items</span>
+                </div>
+            </div>
+            
+            <form method="post" id="venta-form">
+                {% csrf_token %}
+                <input type="hidden" name="items_json" id="items_json">
+                
+                <div class="card-body p-0 d-flex flex-column" style="min-height: 300px; max-height: 400px;">
+                    <div class="flex-grow-1 overflow-auto custom-scroll">
+                        <table class="table table-sm align-middle mb-0">
+                            <tbody id="carrito-tbody">
+                                <!-- JS renderiza aquí -->
+                            </tbody>
+                            <!-- Servicios Taller (Backend Rendered) -->
+                            <tbody id="servicios-tbody" class="bg-light">
+                                {% if request.session.pos_cart %}
+                                    {% for svc in request.session.pos_cart %}
+                                    <tr>
+                                        <td class="ps-3">
+                                            <small class="d-block fw-bold text-primary">Servicio Taller</small>
+                                            <small>{{ svc.descripcion }}</small>
+                                        </td>
+                                        <td class="text-center">1</td>
+                                        <td class="text-end pe-3">C$ {{ svc.total }}</td>
+                                        <td></td>
+                                    </tr>
+                                    {% endfor %}
+                                {% endif %}
+                            </tbody>
+                        </table>
+                        
+                        <!-- Estado Vacío -->
+                        <div id="empty-cart-msg" class="text-center py-5 text-muted" style="display:none;">
+                            <i class="bi bi-basket fs-1 mb-2 opacity-50"></i>
+                            <p>El carrito está vacío</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-white border-top p-3">
+                    <!-- Totales -->
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Subtotal</span>
+                        <strong id="subtotal-display">C$ 0.00</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="fs-5 fw-bold text-dark">Total a Pagar</span>
+                        <span class="fs-4 fw-bold text-primary" id="total-display">C$ 0.00</span>
+                    </div>
+
+                    <!-- Inputs Pago -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Cliente</label>
+                        <select name="cliente_id" class="form-select form-select-sm mb-2">
+                            <option value="">-- Cliente Genérico --</option>
+                            {% for cl in clientes %}
+                                <option value="{{ cl.id }}">{{ cl.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-muted">Paga con</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">C$</span>
+                                <input type="number" step="0.01" id="pago_con" name="pago_con" class="form-control">
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-muted">Cambio</label>
+                            <input type="text" id="cambio_display" class="form-control form-control-sm bg-light" readonly value="C$ 0.00">
+                        </div>
+                    </div>
+
+                    <!-- Botones -->
+                    <div class="d-grid gap-2">
+                        <button type="submit" name="accion" value="facturar" class="btn btn-success fw-bold py-2">
+                            <i class="bi bi-check-circle me-2"></i>Cobrar y Finalizar
+                        </button>
+                        <button type="submit" name="accion" value="facturar_imprimir" class="btn btn-outline-dark btn-sm">
+                            Cobrar e Imprimir Ticket
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Artículos Serializados -->
+<div class="modal fade" id="modalArticulosSerializados" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Seleccionar Artículo Específico</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light sticky-top">
+                        <tr>
+                            <th class="ps-3">ID</th>
+                            <th>IMEI / Serial</th>
+                            <th>Color/Detalle</th>
+                            <th class="text-end pe-3">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="serializados-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Asegúrate que tu tabla tenga este ID en el HTML superior -->
+<!-- <tbody id="carrito-tbody"></tbody> -->
+
+<script>
+    // 1. Inicializar carrito unificado
+    let carrito = [];
+
+    // 2. Cargar Servicios desde Django Session al array JS al iniciar
+    // Esto inyecta los datos del backend directamente al array de JS
+    {% if request.session.pos_cart %}
+        console.log("Cargando servicios desde sesión..."); // Para depurar
+        {% for svc in request.session.pos_cart %}
+            carrito.push({
+                tipo: 'servicio',
+                orden_id: {{ svc.orden_id }},
+                producto_id: null,
+                articulo_id: null,
+                nombre: "{{ svc.descripcion|escapejs }}", 
+                precio: parseFloat("{{ svc.total }}".replace(',','.')), // Asegura formato decimal
+                cantidad: 1,
+                is_serial: false,
+                detalle: "OT #{{ svc.orden_id }}"
+            });
+        {% endfor %}
+    {% endif %}
+
+    // Helper formato moneda
+    const fmt = (n) => `C$ ${Number(n).toFixed(2)}`;
+
+    // 3. Función principal de Renderizado
+    function renderCarrito() {
+        const tbody = document.getElementById('carrito-tbody');
+        const countBadge = document.getElementById('cart-count'); // Asegúrate de tener este ID en el HTML
+        const totalDisplay = document.getElementById('total-display');
+        const subtotalDisplay = document.getElementById('subtotal-display');
+        const inputJson = document.getElementById('items_json'); // El input hidden que va al backend
+
+        tbody.innerHTML = '';
+        let granTotal = 0;
+
+        if (carrito.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-muted">Carrito vacío</td></tr>`;
+        } else {
+            carrito.forEach((item, idx) => {
+                let sub = item.cantidad * item.precio;
+                granTotal += sub;
+
+                // Determinar controles de cantidad (Bloqueado para Servicios y Serializados)
+                let qtyControl = '';
+                if (item.tipo === 'servicio' || item.is_serial) {
+                    qtyControl = `<span class="badge bg-secondary">1</span>`;
+                } else {
+                    qtyControl = `
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-secondary px-2" onclick="modCant(${idx}, -1)">-</button>
+                            <span class="btn btn-outline-secondary disabled text-dark fw-bold" style="width:35px">${item.cantidad}</span>
+                            <button type="button" class="btn btn-outline-secondary px-2" onclick="modCant(${idx}, 1)">+</button>
+                        </div>`;
+                }
+
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="ps-3">
+                        <div class="fw-bold text-truncate" style="max-width: 160px;">${item.nombre}</div>
+                        <small class="text-muted">${item.detalle || ''}</small>
+                    </td>
+                    <td class="text-center">${qtyControl}</td>
+                    <td class="text-end">${fmt(item.precio)}</td>
+                    <td class="text-end fw-bold pe-3">${fmt(sub)}</td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-sm text-danger" onclick="delItem(${idx})"><i class="bi bi-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Actualizar Totales UI
+        subtotalDisplay.textContent = fmt(granTotal);
+        totalDisplay.textContent = fmt(granTotal);
+        if(countBadge) countBadge.textContent = `${carrito.length}`;
+
+        // Actualizar Input Hidden para el Backend
+        // Filtramos para enviar solo lo necesario, aunque enviar todo no daña
+        inputJson.value = JSON.stringify(carrito);
+        
+        calcCambio(); // Recalcular cambio si ya escribieron pago
+    }
+
+    // 4. Lógica para agregar PRODUCTOS (Simples y Serializados)
+    
+    // A. Click en botón "Agregar" del catálogo
+    window.intentarAgregar = (id, nombre, precio, usaSerial, stockSimple) => {
+        if (usaSerial) {
+            // Abrir Modal
+            abrirModalSeriales(id, nombre, precio);
+        } else {
+            // Agregar directo (Validar stock visualmente si quieres)
+            agregarProductoSimple(id, nombre, precio);
+        }
+    };
+
+    // B. Agregar Producto Simple
+    function agregarProductoSimple(id, nombre, precio) {
+        let exist = carrito.find(i => i.producto_id === id && !i.is_serial && i.tipo === 'producto');
+        if(exist) { 
+            exist.cantidad++; 
+        } else { 
+            carrito.push({ 
+                tipo: 'producto',
+                producto_id: id, 
+                articulo_id: null,
+                nombre: nombre, 
+                precio: parseFloat(precio), 
+                cantidad: 1, 
+                is_serial: false,
+                detalle: ''
+            }); 
+        }
+        renderCarrito();
+    }
+
+    // C. Abrir Modal y Cargar HTMX
+    function abrirModalSeriales(prodId, nombre, precio) {
+        const modal = new bootstrap.Modal(document.getElementById('modalArticulosSerializados'));
+        const tbody = document.getElementById('serializados-tbody');
+        
+        // Limpiar y mostrar 'Cargando'
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center p-3">Cargando IMEIs disponibles...</td></tr>';
+        modal.show();
+
+        // Petición HTMX manual o fetch para llenar la tabla
+        // Usamos la URL que definimos en urls.py
+        let url = `/pos/buscar-articulos/${prodId}/`; 
+        
+        fetch(url, {headers: {'HX-Request': 'true'}})
+            .then(response => response.text())
+            .then(html => {
+                tbody.innerHTML = html;
+            })
+            .catch(err => {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger">Error cargando datos</td></tr>';
+            });
+    }
+
+    // D. Callback desde el Modal (Cuando seleccionan un IMEI específico)
+    window.agregarSerial = (artId, prodId, nombre, precio, imei) => {
+        // Verificar si este IMEI ya está en el carrito
+        let exist = carrito.find(i => i.articulo_id === artId);
+        if (exist) {
+            alert("Este artículo específico ya está en el carrito.");
+            return;
+        }
+
+        carrito.push({ 
+            tipo: 'producto',
+            producto_id: prodId, 
+            articulo_id: artId, // IMPORTANTE: ID único del ArticuloInventario
+            nombre: nombre, 
+            precio: parseFloat(precio), 
+            cantidad: 1, 
+            is_serial: true,
+            detalle: `IMEI: ${imei}`
+        });
+
+        // Cerrar modal
+        const modalEl = document.getElementById('modalArticulosSerializados');
+        const modalInstance = bootstrap.Modal.getInstance(modalEl);
+        modalInstance.hide();
+        
+        renderCarrito();
+    };
+
+    // 5. Utilidades (Modificar cantidad, Eliminar, Calcular Cambio)
+    window.modCant = (idx, delta) => {
+        let item = carrito[idx];
+        if (item.tipo === 'servicio' || item.is_serial) return; // No editar cantidad
+        
+        let newQ = item.cantidad + delta;
+        if(newQ > 0) item.cantidad = newQ;
+        renderCarrito();
+    };
+
+    window.delItem = (idx) => {
+        let item = carrito[idx];
+        
+        // Si es servicio, opcionalmente podríamos llamar al backend para quitarlo de la sesión
+        // Pero para efectos visuales rápidos, lo sacamos del array y al enviar el form se sobreescribe
+        // Si quieres sincronizar 100% con el backend al borrar servicio:
+        if(item.tipo === 'servicio') {
+            fetch(`/pos/remover-servicio-carrito/${item.orden_id}/`); // Fire and forget
+        }
+        
+        carrito.splice(idx, 1);
+        renderCarrito();
+    };
+
+    const inputPago = document.getElementById('pago_con');
+    const inputCambio = document.getElementById('cambio_display');
+    
+    function calcCambio() {
+        let totalTxt = document.getElementById('total-display').textContent.replace('C$','').trim();
+        let total = parseFloat(totalTxt) || 0;
+        let pago = parseFloat(inputPago.value) || 0;
+        let cambio = pago - total;
+        
+        if (pago === 0) {
+            inputCambio.value = "Esperando pago...";
+            inputCambio.className = "form-control form-control-sm bg-light text-muted";
+        } else {
+            inputCambio.value = cambio >= 0 ? fmt(cambio) : `Falta ${fmt(Math.abs(cambio))}`;
+            inputCambio.className = `form-control form-control-sm fw-bold ${cambio < 0 ? 'text-danger bg-soft-danger' : 'text-success bg-soft-success'}`;
+        }
+    }
+    if(inputPago) inputPago.addEventListener('input', calcCambio);
+
+    // Inicializar al cargar
+    document.addEventListener('DOMContentLoaded', () => {
+        renderCarrito();
+    });
+</script>
+{% endblock %}

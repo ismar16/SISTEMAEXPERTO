@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}{% if object %}Edit Product{% else %}New Product{% endif %}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">{% if object %}Editar producto{% else %}Nuevo producto{% endif %}</h2>
+  <a href="{% url 'inventario_productos' %}" class="btn btn-outline-secondary">Volver</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <label class="form-label">Sku</label>
+          {{ form.sku }}
+          {% if form.sku.errors %}<div class="text-danger small">{{ form.sku.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label">Nombre</label>
+          {{ form.nombre }}
+          {% if form.nombre.errors %}<div class="text-danger small">{{ form.nombre.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">Descripcion</label>
+          {{ form.descripcion }}
+          {% if form.descripcion.errors %}<div class="text-danger small">{{ form.descripcion.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label class="form-label">Marca</label>
+          {{ form.marca }}
+          {% if form.marca.errors %}<div class="text-danger small">{{ form.marca.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label">Modelo</label>
+          {{ form.modelo }}
+          {% if form.modelo.errors %}<div class="text-danger small">{{ form.modelo.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label class="form-label">Requiere IMEI/serial</label>
+          <div class="form-check">
+            {{ form.usa_serial }}
+            <label class="form-check-label ms-1">Marcar si el producto requiere IMEI/serial por unidad</label>
+          </div>
+          <div class="form-text">Los teléfonos se marcan automáticamente.</div>
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label class="form-label">Categoria</label>
+          {{ form.categoria }}
+          {% if form.categoria.errors %}<div class="text-danger small">{{ form.categoria.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label">Condicion</label>
+          <select name="condicion" class="form-select rounded-3">
+            {% for val, label in condiciones_articulo %}
+              <option value="{{ val }}" {% if extra_defaults.condicion == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label class="form-label">Costo adquisicion</label>
+          <input type="number" step="0.01" min="0" name="costo_adquisicion" class="form-control rounded-3" value="0" />
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label">Precio venta sugerido</label>
+          {{ form.precio_venta_sugerido }}
+          {% if form.precio_venta_sugerido.errors %}<div class="text-danger small">{{ form.precio_venta_sugerido.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label">Stock</label>
+          <input type="number" min="0" name="stock_inicial" class="form-control rounded-3" value="{{ extra_defaults.stock_inicial }}" />
+        </div>
+
+      </div>
+
+      <hr class="my-4">
+      <h5 class="mb-2">Proveedor principal</h5>
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <label class="form-label">Proveedor</label>
+          <select name="proveedor_principal" class="form-select rounded-3">
+            <option value="">--------</option>
+            {% for prov in proveedores %}
+              <option value="{{ prov.id }}" {% if selected_proveedor_id == prov.id %}selected{% endif %}>{{ prov.nombre }}</option>
+            {% endfor %}
+          </select>
+          <div class="text-muted small mt-1">Se asociará como proveedor principal del producto.</div>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <button type="submit" class="btn btn-success">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  (function(){
+    const chk = document.querySelector('input[name="usa_serial"]');
+    function updateHint(){
+      const hint = document.getElementById('imeiHint');
+      if (!hint) return;
+      hint.style.display = (chk && chk.checked) ? 'block' : 'none';
+    }
+    const hintDiv = document.createElement('div');
+    hintDiv.id = 'imeiHint';
+    hintDiv.className = 'alert alert-info mt-2';
+    hintDiv.textContent = 'Los IMEIs se capturan al recibir la orden de compra.';
+    const target = document.querySelector('input[name="stock_inicial"]');
+    if (target) target.parentElement.appendChild(hintDiv);
+    updateHint();
+    if (chk) chk.addEventListener('change', updateHint);
+  })();
+</script>
+{% endblock %}

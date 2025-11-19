@@ -32,7 +32,7 @@ class AdminRequiredMixin:
 
 class UsuarioListView(LoginRequiredMixin, AdminRequiredMixin, ListView):
     model = User
-    template_name = 'modulos/usuarios_list.html'
+    template_name = 'usuarios/list.html'
     context_object_name = 'usuarios'
 
     def get_queryset(self):
@@ -46,14 +46,14 @@ class UsuarioListView(LoginRequiredMixin, AdminRequiredMixin, ListView):
 class UsuarioCreateView(LoginRequiredMixin, AdminRequiredMixin, CreateView):
     model = User
     form_class = UsuarioCreateForm
-    template_name = 'modulos/usuario_form.html'
+    template_name = 'usuarios/form.html'
     success_url = reverse_lazy('usuarios_list')
 
 
 class UsuarioUpdateView(LoginRequiredMixin, AdminRequiredMixin, UpdateView):
     model = User
     form_class = UsuarioUpdateForm
-    template_name = 'modulos/usuario_form.html'
+    template_name = 'usuarios/form.html'
     success_url = reverse_lazy('usuarios_list')
 
     def get_form_kwargs(self):
@@ -79,12 +79,12 @@ def mi_perfil(request):
         'form': form,
         'perfil': perfil,
     }
-    return render(request, 'modulos/mi_perfil.html', context)
+    return render(request, 'usuarios/mi_perfil.html', context)
 
 
 def logout_view(request):
     """Cierra sesión aceptando GET y POST y redirige al login en raíz."""
     if request.user.is_authenticated:
         auth_logout(request)
-    # Ir al login (la raíz '/' sirve el LoginView)
-    return redirect('home')
+    # Ir explícitamente al login
+    return redirect('usuarios_login')

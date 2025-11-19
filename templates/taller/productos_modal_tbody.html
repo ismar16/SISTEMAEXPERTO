@@ -1,0 +1,15 @@
+{% for p in productos %}
+<tr>
+  <td class="text-center" style="width:32px">
+    <input type="checkbox" data-id="{{ p.id }}" data-name="{{ p.nombre|escapejs }}" data-cost="{{ p.costo_adquisicion|floatformat:'2' }}">
+  </td>
+  <td class="text-muted">{{ p.sku }}</td>
+  <td>{{ p.nombre }}</td>
+  <td class="text-end">{{ p.stock }}</td>
+  <td class="text-end">C$ {{ p.costo_adquisicion }}</td>
+</tr>
+{% empty %}
+<tr>
+  <td colspan="5" class="text-center text-muted">Sin resultados</td>
+</tr>
+{% endfor %}

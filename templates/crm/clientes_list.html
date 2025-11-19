@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Clientes{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Clientes</h2>
+  
+  <button type="button" 
+            hx-get="{% url 'crm_cliente_create' %}" 
+            hx-target="#modalClienteBody"
+            class="btn btn-primary shadow-sm" 
+            data-bs-toggle="modal" 
+            data-bs-target="#modalCliente">
+    <i class="fas fa-plus"></i> 
+    <span class="d-none d-sm-inline ms-1">Nuevo Cliente</span>
+  </button>
+</div>
+
+<form class="row g-2 mb-3" hx-get="{% url 'crm_buscar_clientes' %}" hx-target="#clientes-tbody" hx-trigger="change, keyup delay:300ms">
+  <div class="col-12 col-md-6">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Buscar por nombre, email, teléfono o DNI/RUC">
+  </div>
+  <div class="col-12 col-md-6 text-end">
+    <span class="text-muted">Mostrando resultados</span>
+  </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Teléfono</th>
+          <th class="d-none d-md-table-cell">Email</th>
+          <th class="d-none d-lg-table-cell">DNI/RUC</th> <th class="d-none d-lg-table-cell">Dirección</th>
+          <th class="text-center">Acción</th>
+        </tr>
+      </thead>
+      <tbody id="clientes-tbody" hx-trigger="clientes-refresh from:body" hx-get="{% url 'crm_buscar_clientes' %}">
+        {% include 'crm/clientes_tbody.html' with clientes=clientes %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="modalCliente" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Nuevo cliente</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body" id="modalClienteBody">
+        </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.body.addEventListener('close-modal', function() {
+      const modalElement = document.getElementById('modalCliente');
+      const modalInstance = bootstrap.Modal.getInstance(modalElement);
+      if (modalInstance) {
+          modalInstance.hide();
+      }
+  });
+</script>
+{% endblock %}

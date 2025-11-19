@@ -1,0 +1,33 @@
+{% for art in articulos %}
+<tr>
+    <td class="ps-3"><span class="badge bg-light text-dark border">#{{ art.id }}</span></td>
+    <td class="fw-bold text-primary">
+        {{ art.imei_1 }}
+        {% if art.imei_2 %}<br><small class="text-muted">{{ art.imei_2 }}</small>{% endif %}
+    </td>
+    <td>{{ art.color|default:"-" }}</td>
+    <td class="text-end pe-3">
+        <!-- BOTÓN SELECCIONAR ESPECÍFICO -->
+        <!-- Recibe parametros del padre (Producto) y del hijo (Articulo) -->
+        <button type="button" 
+                class="btn btn-sm btn-success text-white"
+                onclick="agregarSerial(
+                    {{ art.id }}, 
+                    {{ producto_id }}, 
+                    '{{ producto_nombre|escapejs }}', 
+                    {{ producto_precio }}, 
+                    '{{ art.imei_1 }}'
+                )">
+            Seleccionar <i class="bi bi-check"></i>
+        </button>
+    </td>
+</tr>
+{% empty %}
+<tr>
+    <td colspan="4" class="text-center py-4">
+        <div class="text-warning mb-2"><i class="bi bi-exclamation-triangle fs-4"></i></div>
+        <p class="mb-0 fw-bold text-dark">No hay unidades disponibles.</p>
+        <small class="text-muted">El stock figura positivo pero no hay IMEIs en estado 'disponible'. Revise inventario.</small>
+    </td>
+</tr>
+{% endfor %}

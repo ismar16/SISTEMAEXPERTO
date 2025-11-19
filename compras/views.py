@@ -1,4 +1,5 @@
 from django.shortcuts import render
+import logging
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 import csv
@@ -30,12 +31,12 @@ def home(request):
         'compras_pendientes': OrdenCompra.objects.filter(estado=OrdenCompra.Estado.BORRADOR).count(),
         'compras_ordenadas': OrdenCompra.objects.filter(estado=OrdenCompra.Estado.ORDENADA).count(),
     }
-    return render(request, 'modulos/compras.html', context)
+    return render(request, 'compras/home.html', context)
 
 
 class ProveedorListView(LoginRequiredMixin, ListView):
     model = Proveedor
-    template_name = 'modulos/compras_proveedores_list.html'
+    template_name = 'compras/proveedores_list.html'
     context_object_name = 'proveedores'
     ordering = ['nombre']
     paginate_by = 25
@@ -44,13 +45,13 @@ class ProveedorListView(LoginRequiredMixin, ListView):
 class ProveedorCreateView(LoginRequiredMixin, CreateView):
     model = Proveedor
     form_class = ProveedorForm
-    template_name = 'modulos/compras_proveedor_form.html'
+    template_name = 'compras/proveedor_form.html'
     success_url = reverse_lazy('compras_proveedores')
 
 
 class OrdenCompraListView(LoginRequiredMixin, ListView):
     model = OrdenCompra
-    template_name = 'modulos/compras_ordenes_list.html'
+    template_name = 'compras/ordenes_list.html'
     context_object_name = 'ordenes'
     ordering = ['-fecha_creacion']
     paginate_by = 25
@@ -65,7 +66,7 @@ class OrdenCompraListView(LoginRequiredMixin, ListView):
 class OrdenCompraCreateView(LoginRequiredMixin, CreateView):
     model = OrdenCompra
     form_class = OrdenCompraForm
-    template_name = 'modulos/compras_orden_form.html'
+    template_name = 'compras/orden_form.html'
     success_url = reverse_lazy('compras_ordenes')
 
     def form_valid(self, form):
@@ -117,7 +118,7 @@ class OrdenCompraCreateView(LoginRequiredMixin, CreateView):
 class OrdenCompraUpdateView(LoginRequiredMixin, UpdateView):
     model = OrdenCompra
     form_class = OrdenCompraForm
-    template_name = 'modulos/compras_orden_form.html'
+    template_name = 'compras/orden_form.html'
     success_url = reverse_lazy('compras_ordenes')
 
     def get_context_data(self, **kwargs):
@@ -139,7 +140,7 @@ class OrdenCompraUpdateView(LoginRequiredMixin, UpdateView):
         try:
             serial_count = sum(
                 1 for it in self.object.items.select_related('producto').all()
-                if getattr(it.producto, 'usa_serial', False) or str(getattr(it.producto, 'tipo', '')) == 'telefono'
+                if getattr(it.producto, 'usa_serial', False)
             )
         except Exception:
             serial_count = 0
@@ -228,19 +229,17 @@ def capturar_imei_compra(request, pk):
         seen_imeis = set()
         for it in serial_items:
             cantidad = int(it.cantidad or 0)
-            imeis = []
+            unidades = []
             for idx in range(1, cantidad + 1):
                 i1 = (request.POST.get(f'imei_1_{it.id}_{idx}') or '').strip()
                 i2 = (request.POST.get(f'imei_2_{it.id}_{idx}') or '').strip()
                 color = (request.POST.get(f'color_{it.id}_{idx}') or '').strip()
                 if not i1:
                     errores.append(f"Falta IMEI 1 para {it.producto.nombre} unidad #{idx}")
-                # Validación de formato: 14 a 16 dígitos
                 if i1 and not re.fullmatch(r"\d{14,16}", i1):
                     errores.append(f"IMEI 1 inválido para {it.producto.nombre} unidad #{idx}")
                 if i2 and not re.fullmatch(r"\d{14,16}", i2):
                     errores.append(f"IMEI 2 inválido para {it.producto.nombre} unidad #{idx}")
-                # Duplicados en captura
                 for val in [i1, i2]:
                     if val:
                         key = f"{val}"
@@ -248,31 +247,34 @@ def capturar_imei_compra(request, pk):
                             errores.append(f"IMEI duplicado en captura: {val}")
                         else:
                             seen_imeis.add(key)
-                        # Duplicados en BD
                         try:
                             from inventario.models import ArticuloInventario
                             if ArticuloInventario.objects.filter(Q(imei_1=val) | Q(imei_2=val)).exists():
                                 errores.append(f"IMEI ya registrado en inventario: {val}")
                         except Exception:
                             pass
-                imeis.append((i1 or None, i2 or None))
+                unidades.append({'imei_1': i1 or None, 'imei_2': i2 or None, 'color': color or ''})
             if errores:
                 messages.error(request, '\n'.join(errores))
                 # reconstruir contexto
                 serial_items_ctx = [{'item': sit, 'rango': list(range(1, int(sit.cantidad or 0) + 1))} for sit in serial_items]
-                return render(request, 'modulos/compras_capturar_imei.html', {'orden': oc, 'serial_items': serial_items_ctx, 'colores_def': COLORES_DEF})
-            for (i1, i2) in imeis:
+                return render(request, 'compras/capturar_imei.html', {'orden': oc, 'serial_items': serial_items_ctx, 'colores_def': COLORES_DEF})
+            condicion_sel = (request.POST.get(f'condicion_{it.id}') or '').strip()
+            condicion_val = condicion_sel if condicion_sel in ['nuevo', 'usado'] else ArticuloInventario.Condicion.NUEVO
+            for unidad in unidades:
                 ArticuloInventario.objects.create(
                     producto=it.producto,
-                    imei_1=i1,
-                    imei_2=i2,
-                    color=color,
+                    imei_1=unidad['imei_1'],
+                    imei_2=unidad['imei_2'],
+                    color=unidad['color'],
                     costo_adquisicion=it.costo_unitario,
-                    condicion=ArticuloInventario.Condicion.NUEVO,
+                    condicion=condicion_val,
                     orden_compra=oc,
                 )
             total_movs.append({'producto': it.producto, 'cantidad': cantidad, 'costo_unitario': float(it.costo_unitario), 'total_costo': float(it.total_costo)})
         # Para ítems no serializados, crear artículos sin IMEI
+        condicion_no_serial = (request.POST.get('condicion_no_serial') or '').strip()
+        condicion_no_serial_val = condicion_no_serial if condicion_no_serial in ['nuevo', 'usado'] else ArticuloInventario.Condicion.NUEVO
         for it in items:
             if getattr(it.producto, 'usa_serial', False):
                 continue
@@ -280,13 +282,21 @@ def capturar_imei_compra(request, pk):
                 ArticuloInventario.objects.create(
                     producto=it.producto,
                     costo_adquisicion=it.costo_unitario,
-                    condicion=ArticuloInventario.Condicion.NUEVO,
+                    condicion=condicion_no_serial_val,
                     orden_compra=oc,
                 )
             total_movs.append({'producto': it.producto, 'cantidad': int(it.cantidad or 0), 'costo_unitario': float(it.costo_unitario), 'total_costo': float(it.total_costo)})
 
         # Registrar kardex por cada ítem
         for mov in total_movs:
+            ultimo = KardexMovimiento.objects.filter(producto=mov['producto']).order_by('-fecha', '-id').first()
+            prev_saldo = int(getattr(ultimo, 'saldo_cantidad_resultante', 0) or 0)
+            prev_cpp = float(getattr(ultimo, 'costo_promedio_resultante', 0) or 0)
+            nuevo_saldo = prev_saldo + int(mov['cantidad'])
+            try:
+                nuevo_cpp = ((prev_cpp * prev_saldo) + (float(mov['costo_unitario']) * int(mov['cantidad']))) / max(nuevo_saldo, 1)
+            except Exception:
+                nuevo_cpp = float(mov['costo_unitario'])
             KardexMovimiento.objects.create(
                 producto=mov['producto'],
                 tipo=KardexMovimiento.Tipo.ENTRADA_COMPRA,
@@ -296,6 +306,8 @@ def capturar_imei_compra(request, pk):
                 referencia_modelo='OrdenCompra',
                 referencia_id=oc.id,
                 notas='Recepción de orden de compra (captura IMEI)',
+                saldo_cantidad_resultante=nuevo_saldo,
+                costo_promedio_resultante=nuevo_cpp,
             )
         # Marcar recibida
         oc.estado = OrdenCompra.Estado.RECIBIDA
@@ -304,7 +316,8 @@ def capturar_imei_compra(request, pk):
         messages.success(request, f"OC #{oc.id} recibida y artículos serializados registrados.")
         return redirect('compras_ordenes')
     serial_items_ctx = [{'item': it, 'rango': list(range(1, int(it.cantidad or 0) + 1))} for it in serial_items]
-    return render(request, 'modulos/compras_capturar_imei.html', {'orden': oc, 'serial_items': serial_items_ctx, 'colores_def': COLORES_DEF})
+    non_serial_count = sum(int(it.cantidad or 0) for it in items if not getattr(it.producto, 'usa_serial', False))
+    return render(request, 'compras/capturar_imei.html', {'orden': oc, 'serial_items': serial_items_ctx, 'colores_def': COLORES_DEF, 'non_serial_count': non_serial_count})
 
 
 def _filtrar_ordenes(request):
@@ -328,7 +341,7 @@ def _filtrar_ordenes(request):
 def buscar_ordenes(request):
     """HTMX: devuelve el tbody filtrado de órdenes de compra."""
     ordenes = _filtrar_ordenes(request)[:100]
-    return render(request, 'modulos/compras_ordenes_tbody.html', {'ordenes': ordenes})
+    return render(request, 'compras/ordenes_tbody.html', {'ordenes': ordenes})
 
 
 def exportar_ordenes_csv(request):
@@ -358,7 +371,7 @@ def buscar_productos_compra(request):
     sku = (request.GET.get('sku') or '').strip()
     marca = (request.GET.get('marca') or '').strip()
     proveedor_id = (request.GET.get('proveedor') or '').strip()
-    from django.db.models import Q
+    from django.db.models import Q, Count
     q = Q()
     if nombre:
         q |= Q(nombre__icontains=nombre)
@@ -367,23 +380,25 @@ def buscar_productos_compra(request):
     if marca:
         q |= Q(marca__icontains=marca)
     productos_qs = Producto.objects.filter(q) if (nombre or sku or marca) else Producto.objects.all()
+    productos_qs = productos_qs.annotate(stock_disponible_count=Count('articulos', filter=Q(articulos__estado='disponible')))
 
     costos_map = {}
+    asociados = set()
     if proveedor_id:
         pp_qs = ProductoProveedor.objects.filter(proveedor_id=proveedor_id, activo=True)
-        prod_ids = list(pp_qs.values_list('producto_id', flat=True))
-        productos_qs = productos_qs.filter(id__in=prod_ids)
+        asociados = set(pp_qs.values_list('producto_id', flat=True))
         costos_map = {pp.producto_id: float(pp.precio_compra) for pp in pp_qs}
+        productos_qs = productos_qs.filter(id__in=asociados)
 
     productos = [
         {
             'id': p.id,
             'sku': p.sku,
             'nombre': p.nombre,
-            # Mostrar stock disponible por artículos relacionados
-            'stock': getattr(p, 'stock_disponible', 0),
+            'stock': int(getattr(p, 'stock_disponible_count', getattr(p, 'stock_disponible', 0)) or 0),
             'costo': float(costos_map.get(p.id, getattr(p, 'costo_adquisicion', 0) or 0)),
-            'serial': bool(getattr(p, 'usa_serial', False) or str(getattr(p, 'tipo', '')) == 'telefono'),
+            'serial': bool(getattr(p, 'usa_serial', False)),
+            'asociado': (p.id in asociados) if proveedor_id else True,
         }
         for p in productos_qs.order_by('nombre')[:100]
     ]
@@ -393,10 +408,11 @@ def buscar_productos_compra(request):
         'productos': productos,
         'proveedor_id': proveedor_id,
     }
-    if not (request.headers.get('HX-Request')):
-        from django.shortcuts import redirect
-        return redirect('compras_ordenes')
-    return render(request, 'modulos/compras_productos_tbody.html', ctx)
+    try:
+        logger.info("compras.buscar_productos: proveedor=%s total=%d filtros sku='%s' nombre='%s' marca='%s'", proveedor_id, len(productos), sku, nombre, marca)
+    except Exception:
+        pass
+    return render(request, 'compras/productos_tbody.html', ctx)
 
 
 @login_required
@@ -416,7 +432,7 @@ def facturar_compra(request, pk):
 def autorizaciones_pendientes(request):
     """Listado simple de autorizaciones de compra pendientes para aprobación del admin."""
     auths = AutorizacionCompra.objects.filter(estado=AutorizacionCompra.Estado.PENDIENTE).select_related('orden', 'solicitada_por').order_by('-fecha_solicitud')
-    return render(request, 'modulos/compras_autorizaciones_list.html', {'autorizaciones': auths})
+    return render(request, 'compras/autorizaciones_list.html', {'autorizaciones': auths})
 
 
 @login_required
@@ -468,6 +484,8 @@ def aprobar_autorizacion(request, pk):
 def capturar_imei_modal(request, pk):
     oc = get_object_or_404(OrdenCompra.objects.select_related('proveedor'), pk=pk)
     items = list(oc.items.select_related('producto').all())
-    serial_items = [it for it in items if getattr(it.producto, 'usa_serial', False) or str(getattr(it.producto, 'tipo', '')) == 'telefono']
+    serial_items = [it for it in items if getattr(it.producto, 'usa_serial', False)]
     serial_items_ctx = [{'item': it, 'rango': list(range(1, int(it.cantidad or 0) + 1))} for it in serial_items]
-    return render(request, 'modulos/compras_capturar_imei_modal.html', {'orden': oc, 'serial_items': serial_items_ctx, 'colores_def': COLORES_DEF})
+    non_serial_count = sum(int(it.cantidad or 0) for it in items if not getattr(it.producto, 'usa_serial', False))
+    return render(request, 'compras/capturar_imei_modal.html', {'orden': oc, 'serial_items': serial_items_ctx, 'colores_def': COLORES_DEF, 'non_serial_count': non_serial_count})
+logger = logging.getLogger(__name__)

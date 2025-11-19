@@ -1,0 +1,289 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Editar Orden de Servicio{% else %}Nueva Orden de Servicio{% endif %}{% endblock %}
+{% block content %}
+<div class="container-fluid py-2">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">{% if form.instance.pk %}Editar Orden de Servicio{% else %}Nueva Orden de Servicio{% endif %}</h2>
+    <a href="{% url 'taller_ordenes' %}" class="btn btn-outline-secondary">Volver al listado</a>
+  </div>
+  {% if read_only %}
+    <div class="alert alert-info">Esta orden está lista para pago o entregada. Edición bloqueada.</div>
+  {% endif %}
+  <form method="post" id="ordenForm">
+    {% csrf_token %}
+
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="card">
+          <div class="card-header">Cliente</div>
+          <div class="card-body">
+            {{ form.cliente }}
+            <small class="text-muted d-block mt-2">Seleccione el cliente.</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-8">
+        <div class="card">
+          <div class="card-header">Equipo</div>
+          <div class="card-body">
+            <div class="row g-2">
+              <div class="col-md-4">{{ form.equipo_tipo }}</div>
+              <div class="col-md-4">{{ form.marca }}</div>
+              <div class="col-md-4">{{ form.modelo }}</div>
+              <div class="col-md-4">{{ form.imei_serie }}</div>
+              <div class="col-md-4">{{ form.prioridad }}</div>
+              <div class="col-md-4">{{ form.tecnico }}</div>
+              <div class="col-md-4">{{ form.estado }}</div>
+              <div class="col-md-4">{{ form.fecha_prometida }}</div>
+              <div class="col-md-4">{{ form.passcode }}</div>
+              <div class="col-md-4">{{ form.patron }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-3">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">Problema reportado</div>
+          <div class="card-body">{{ form.problema_reportado }}</div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">Diagnóstico técnico</div>
+          <div class="card-body">{{ form.diagnostico_tecnico }}</div>
+        </div>
+      </div>
+    </div>
+
+    {% if not read_only %}
+    <div class="row g-3 mt-3">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header d-flex align-items-center justify-content-between">
+            <span>Servicios del Taller</span>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalServiciosSel">Seleccionar servicios</button>
+          </div>
+          <div class="card-body p-2">
+            <div class="text-muted small">Usa el botón para seleccionar servicios y agregarlos al carrito.</div>
+          </div>
+        </div>
+
+        <div class="card mt-3">
+          <div class="card-header">Carrito de Servicios</div>
+          <div class="card-body p-0">
+            <table class="table table-sm mb-0">
+              <thead>
+                <tr><th>Servicio</th><th class="text-center">Cant.</th><th class="text-end">Precio</th><th class="text-end">Total</th><th></th></tr>
+              </thead>
+              <tbody id="serviciosCartTbody"></tbody>
+              <tfoot>
+                <tr>
+                  <th colspan="3" class="text-end">Total Servicios</th>
+                  <th class="text-end" id="totalServicios">C$ 0.00</th>
+                  <th></th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header d-flex align-items-center justify-content-between">
+            <span>Carrito de Repuestos/Productos</span>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalProductosSel">Seleccionar productos</button>
+          </div>
+          <div class="card-body p-0">
+            <table class="table table-sm mb-0">
+              <thead>
+                <tr><th>Producto</th><th class="text-center">Cant.</th><th class="text-end">Costo</th><th class="text-end">Total</th><th></th></tr>
+              </thead>
+              <tbody id="repuestosCartTbody"></tbody>
+              <tfoot>
+                <tr>
+                  <th colspan="3" class="text-end">Total Repuestos</th>
+                  <th class="text-end" id="totalRepuestos">C$ 0.00</th>
+                  <th></th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="row g-3 mt-3">
+      <div class="col-12">
+        <div class="card border-0 bg-light">
+          <div class="card-body">
+            <span class="text-muted">Edición de repuestos y servicios bloqueada por estado de la orden.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <input type="hidden" name="costo_mano_obra" value="0" />
+    <div class="row g-3 mt-3">
+      <div class="col-md-12">
+        <div class="card">
+          <div class="card-header">Totales</div>
+          <div class="card-body">
+            <div class="d-flex justify-content-end gap-3">
+              <div>Total Servicios: <strong id="totServResumen">C$ 0.00</strong></div>
+              <div>Total Repuestos: <strong id="totRepResumen">C$ 0.00</strong></div>
+              <div>Total Orden: <strong id="totOrdenResumen">C$ 0.00</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <input type="hidden" name="items_json" id="items_json" />
+    <input type="hidden" name="servicios_json" id="servicios_json" />
+
+    <div class="mt-3">
+      {% if not read_only %}
+        <button type="submit" class="btn btn-primary">Guardar Orden</button>
+      {% endif %}
+      <a href="{% url 'taller_ordenes' %}" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<script>
+  // JS identical al original: carritos, totalización, eventos
+  const serviciosCart = [];
+  const repuestosCart = [];
+  {% if not read_only and servicios_existentes_json %}
+  try { const inicialServicios = JSON.parse('{{ servicios_existentes_json|escapejs }}'); inicialServicios.forEach(s => serviciosCart.push(s)); renderServicios(); } catch (e) {}
+  {% endif %}
+  {% if not read_only and items_existentes_json %}
+  try { const inicialRepuestos = JSON.parse('{{ items_existentes_json|escapejs }}'); inicialRepuestos.forEach(r => repuestosCart.push(r)); renderRepuestos(); } catch (e) {}
+  {% endif %}
+
+  function agregarServicio(id, nombre, precio) { const idx = serviciosCart.findIndex(s => s.servicio_id === id); if (idx >= 0) { serviciosCart[idx].cantidad += 1; } else { serviciosCart.push({ servicio_id: id, nombre, cantidad: 1, precio: parseFloat(precio || 0) }); } renderServicios(); }
+  function eliminarServicio(id) { const idx = serviciosCart.findIndex(s => s.servicio_id === id); if (idx >= 0) serviciosCart.splice(idx, 1); renderServicios(); }
+  function renderServicios() { const tbody = document.getElementById('serviciosCartTbody'); tbody.innerHTML=''; let total=0; serviciosCart.forEach(s=>{ const t=s.cantidad*s.precio; total+=t; const tr=document.createElement('tr'); tr.innerHTML=`<td>${s.nombre}</td><td class="text-center"><input type="number" min="1" class="form-control form-control-sm" value="${s.cantidad}" onchange="s.cantidad=parseInt(this.value||1); renderServicios();" /></td><td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end" value="${s.precio}" onchange="s.precio=parseFloat(this.value||0); renderServicios();" /></td><td class="text-end">C$ ${t.toFixed(2)}</td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="eliminarServicio(${s.servicio_id})">Quitar</button></td>`; tbody.appendChild(tr); }); document.getElementById('totalServicios').textContent=`C$ ${total.toFixed(2)}`; document.getElementById('totServResumen').textContent=`C$ ${total.toFixed(2)}`; actualizarTotalesOrden(); }
+
+  function agregarRepuesto(id, nombre, costo) { const idx = repuestosCart.findIndex(r => r.producto_id === id); if (idx >= 0) { repuestosCart[idx].cantidad += 1; } else { repuestosCart.push({ producto_id: id, nombre, cantidad: 1, costo: parseFloat(costo || 0) }); } renderRepuestos(); }
+  function eliminarRepuesto(id) { const idx = repuestosCart.findIndex(r => r.producto_id === id); if (idx >= 0) repuestosCart.splice(idx, 1); renderRepuestos(); }
+  function renderRepuestos() { const tbody = document.getElementById('repuestosCartTbody'); tbody.innerHTML=''; let total=0; repuestosCart.forEach(r=>{ const t=r.cantidad*r.costo; total+=t; const tr=document.createElement('tr'); tr.innerHTML=`<td>${r.nombre}</td><td class="text-center"><input type="number" min="1" class="form-control form-control-sm" value="${r.cantidad}" onchange="r.cantidad=parseInt(this.value||1); renderRepuestos();" /></td><td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end" value="${r.costo}" onchange="r.costo=parseFloat(this.value||0); renderRepuestos();" /></td><td class="text-end">C$ ${t.toFixed(2)}</td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="eliminarRepuesto(${r.producto_id})">Quitar</button></td>`; tbody.appendChild(tr); }); document.getElementById('totalRepuestos').textContent=`C$ ${total.toFixed(2)}`; document.getElementById('totRepResumen').textContent=`C$ ${total.toFixed(2)}`; actualizarTotalesOrden(); }
+
+  document.getElementById('buscarProducto').addEventListener('input', function(){ const q=this.value.toLowerCase(); const rows=document.querySelectorAll('#tablaProductos tbody tr'); rows.forEach(tr=>{ const text=tr.children[1].textContent.toLowerCase()+' '+tr.children[0].textContent.toLowerCase(); tr.style.display=text.includes(q)?'':'none'; }); });
+  function actualizarTotalesOrden(){ const totServ=serviciosCart.reduce((acc,s)=>acc+s.cantidad*s.precio,0); const totRep=repuestosCart.reduce((acc,r)=>acc+r.cantidad*r.costo,0); document.getElementById('totOrdenResumen').textContent=`C$ ${(totServ+totRep).toFixed(2)}`; }
+  document.getElementById('ordenForm').addEventListener('submit', function(){ document.getElementById('items_json').value=JSON.stringify(repuestosCart); document.getElementById('servicios_json').value=JSON.stringify(serviciosCart); });
+</script>
+
+<!-- Modal: Select services -->
+<div class="modal fade" id="modalServiciosSel" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Seleccionar servicios</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-2 d-flex gap-2">
+          <input type="text" id="svcModalQ" class="form-control form-control-sm" placeholder="Buscar servicio" />
+          <button type="button" class="btn btn-outline-primary btn-sm" id="svcModalSearchBtn">Buscar</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead><tr><th></th><th>Servicio</th><th class="text-end">Precio</th></tr></thead>
+            <tbody id="svcCatalogTbody"
+                   hx-get="{% url 'taller_buscar_servicios_catalogo' %}?modal=1"
+                   hx-trigger="load"
+                   hx-target="#svcCatalogTbody">
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        <button type="button" class="btn btn-primary" id="svcAddSelectedBtn">Agregar seleccionados</button>
+      </div>
+    </div>
+  </div>
+ </div>
+
+<!-- Modal: Select products -->
+<div class="modal fade" id="modalProductosSel" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Seleccionar productos</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-2 d-flex gap-2">
+          <input type="text" id="prodModalQ" class="form-control form-control-sm" placeholder="Buscar producto" />
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="prodModalSearchBtn">Buscar</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead><tr><th></th><th>SKU</th><th>Producto</th><th class="text-end">Stock</th><th class="text-end">Costo</th></tr></thead>
+            <tbody id="prodCatalogTbody"
+                   hx-get="{% url 'taller_buscar_productos' %}?modal=1"
+                   hx-trigger="load"
+                   hx-target="#prodCatalogTbody">
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        <button type="button" class="btn btn-primary" id="prodAddSelectedBtn">Agregar seleccionados</button>
+      </div>
+    </div>
+  </div>
+ </div>
+
+<script>
+  // Modal searches
+  document.getElementById('svcModalSearchBtn')?.addEventListener('click', function(){
+    const q = document.getElementById('svcModalQ').value.trim();
+    const el = document.getElementById('svcCatalogTbody');
+    const url = new URL(el.getAttribute('hx-get'), window.location.origin);
+    if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
+    el.setAttribute('hx-get', url.toString());
+    if (window.htmx && htmx.ajax) htmx.ajax('GET', url.toString(), { target: el, swap: 'innerHTML' });
+  });
+  document.getElementById('prodModalSearchBtn')?.addEventListener('click', function(){
+    const q = document.getElementById('prodModalQ').value.trim();
+    const el = document.getElementById('prodCatalogTbody');
+    const url = new URL(el.getAttribute('hx-get'), window.location.origin);
+    if (q) url.searchParams.set('nombre', q); else url.searchParams.delete('nombre');
+    el.setAttribute('hx-get', url.toString());
+    if (window.htmx && htmx.ajax) htmx.ajax('GET', url.toString(), { target: el, swap: 'innerHTML' });
+  });
+
+  // Add selected
+  document.getElementById('svcAddSelectedBtn')?.addEventListener('click', function(){
+    document.querySelectorAll('#svcCatalogTbody input[type="checkbox"][data-id]:checked').forEach(ch => {
+      const id = parseInt(ch.getAttribute('data-id'));
+      const name = ch.getAttribute('data-name');
+      const price = parseFloat(ch.getAttribute('data-price'));
+      agregarServicio(id, name, price);
+    });
+    const modalEl = document.getElementById('modalServiciosSel');
+    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+  });
+  document.getElementById('prodAddSelectedBtn')?.addEventListener('click', function(){
+    document.querySelectorAll('#prodCatalogTbody input[type="checkbox"][data-id]:checked').forEach(ch => {
+      const id = parseInt(ch.getAttribute('data-id'));
+      const name = ch.getAttribute('data-name');
+      const cost = parseFloat(ch.getAttribute('data-cost'));
+      agregarRepuesto(id, name, cost);
+    });
+    const modalEl = document.getElementById('modalProductosSel');
+    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+  });
+</script>
+{% endblock %}

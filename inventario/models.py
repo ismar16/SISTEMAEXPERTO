@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 
@@ -52,6 +53,9 @@ class KardexMovimiento(models.Model):
     referencia_modelo = models.CharField(max_length=50, blank=True)
     referencia_id = models.IntegerField(null=True, blank=True)
     notas = models.CharField(max_length=255, blank=True)
+    # Desnormalización para lecturas rápidas
+    saldo_cantidad_resultante = models.IntegerField(null=True, blank=True)
+    costo_promedio_resultante = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
 
     class Meta:
         ordering = ['-fecha']
@@ -109,8 +113,8 @@ class ArticuloInventario(models.Model):
 
     producto = models.ForeignKey(Producto, related_name='articulos', on_delete=models.CASCADE)
     # Identificadores de hardware (IMEI dual)
-    imei_1 = models.CharField(max_length=20, blank=True, null=True)
-    imei_2 = models.CharField(max_length=20, blank=True, null=True)
+    imei_1 = models.CharField(max_length=20, blank=True, null=True, unique=True)
+    imei_2 = models.CharField(max_length=20, blank=True, null=True, unique=True)
     color = models.CharField(max_length=50, blank=True)
 
     costo_adquisicion = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -129,6 +133,7 @@ class ArticuloInventario(models.Model):
             models.Index(fields=['imei_1']),
             models.Index(fields=['imei_2']),
         ]
+        # Unique por columna permite múltiples NULL en MySQL; triggers refuerzan unicidad cruzada
         verbose_name = 'Artículo de inventario'
         verbose_name_plural = 'Artículos de inventario'
 

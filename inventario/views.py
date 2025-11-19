@@ -1,5 +1,6 @@
 import logging
 from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from django.urls import reverse_lazy
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
@@ -17,6 +18,7 @@ from decimal import Decimal
 logger = logging.getLogger(__name__)
 
 
+@login_required
 def home(request):
     """Página principal del módulo Inventario"""
     from .models import Categoria
@@ -24,18 +26,28 @@ def home(request):
         'productos_total': Producto.objects.count(),
         'stock_bajo': Producto.objects.annotate(stock_disponible=Count('articulos', filter=Q(articulos__estado='disponible'))).filter(stock_disponible__lte=5).count(),
         'movimientos_recientes': KardexMovimiento.objects.select_related('producto')[:10],
-        # Datos para la sección de productos en la misma página
-        'productos': Producto.objects.select_related('categoria').order_by('nombre')[:50],
+        # Datos para la sección de productos con stock anotado para evitar N+1
+        'productos': Producto.objects.select_related('categoria').annotate(stock_disponible_count=Count('articulos', filter=Q(articulos__estado='disponible'))).order_by('nombre')[:50],
         'categorias': Categoria.objects.all(),
     }
-    return render(request, 'modulos/inventario.html', context)
+    return render(request, 'inventario/home.html', context)
 
 
 class ProductoListView(ListView):
     model = Producto
-    template_name = 'modulos/inventario_productos_list.html'
+    template_name = 'inventario/productos_list.html'
     context_object_name = 'productos'
     paginate_by = 25
+
+    def get_paginate_by(self, queryset):
+        try:
+            size = int(self.request.GET.get('page_size', 25))
+        except Exception:
+            size = 25
+        return size if size in (10, 25, 50) else 25
+
+    def get_queryset(self):
+        return _filtrar_productos(self.request.GET)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -51,7 +63,7 @@ class ProductoListView(ListView):
 class ProductoCreateView(CreateView):
     model = Producto
     form_class = ProductoForm
-    template_name = 'modulos/inventario_producto_form.html'
+    template_name = 'inventario/producto_form.html'
     success_url = reverse_lazy('inventario_productos')
 
     @staticmethod
@@ -111,14 +123,6 @@ class ProductoCreateView(CreateView):
     def form_valid(self, form):
         with transaction.atomic():
             self.object = form.save()
-            try:
-                from .models import Producto as Pm
-                if str(self.object.tipo) == str(Pm.Tipo.TELEFONO) and not self.object.usa_serial:
-                    self.object.usa_serial = True
-                    self.object.save(update_fields=['usa_serial'])
-            except Exception as e:
-                logger.exception("Error ajustando bandera usa_serial")
-                pass
             proveedor_id = (self.request.POST.get('proveedor_principal') or '').strip()
             if not proveedor_id or not proveedor_id.isdigit():
                 messages.error(self.request, 'Selecciona el proveedor principal del producto.')
@@ -185,7 +189,7 @@ class ProductoCreateView(CreateView):
 class ProductoUpdateView(UpdateView):
     model = Producto
     form_class = ProductoForm
-    template_name = 'modulos/inventario_producto_form.html'
+    template_name = 'inventario/producto_form.html'
     success_url = reverse_lazy('inventario_productos')
 
     def get_formset_class(self):
@@ -209,13 +213,6 @@ class ProductoUpdateView(UpdateView):
     def form_valid(self, form):
         with transaction.atomic():
             self.object = form.save()
-            try:
-                from .models import Producto as Pm
-                if str(self.object.tipo) == str(Pm.Tipo.TELEFONO) and not self.object.usa_serial:
-                    self.object.usa_serial = True
-                    self.object.save(update_fields=['usa_serial'])
-            except Exception:
-                pass
             proveedor_id = (self.request.POST.get('proveedor_principal') or '').strip()
             from compras.models import Proveedor
             if proveedor_id and proveedor_id.isdigit():
@@ -244,7 +241,7 @@ class ProductoUpdateView(UpdateView):
 
 class ProductoDeleteView(DeleteView):
     model = Producto
-    template_name = 'modulos/confirm_delete.html'
+    template_name = 'common/confirm_delete.html'
     success_url = reverse_lazy('inventario_productos')
 
 
@@ -287,7 +284,7 @@ def _filtrar_productos(params):
         .values('proveedor__nombre')[:1]
     )
     qs = qs.annotate(
-        stock_disponible=Count('articulos', filter=Q(articulos__estado='disponible')),
+        stock_disponible_count=Count('articulos', filter=Q(articulos__estado='disponible')),
         proveedor_principal_nombre=principal_nombre_sq,
     )
     # Sin filtros por IMEI/serie ni condición en esta vista
@@ -295,13 +292,13 @@ def _filtrar_productos(params):
     try:
         stock_min = params.get('stock_min')
         if stock_min:
-            qs = qs.filter(stock_disponible__gte=int(stock_min))
+            qs = qs.filter(stock_disponible_count__gte=int(stock_min))
     except ValueError:
         pass
     try:
         stock_max = params.get('stock_max')
         if stock_max:
-            qs = qs.filter(stock_disponible__lte=int(stock_max))
+            qs = qs.filter(stock_disponible_count__lte=int(stock_max))
     except ValueError:
         pass
     return qs.select_related('categoria').order_by('nombre')
@@ -309,12 +306,22 @@ def _filtrar_productos(params):
 
 def buscar_productos(request):
     """HTMX: filtra productos y devuelve el tbody de la tabla."""
+    # Si no está autenticado, devolver tbody vacío para evitar errores en HTMX
+    if not getattr(request, 'user', None) or not request.user.is_authenticated:
+        readonly_flag = True
+        if not (request.headers.get('HX-Request')):
+            from django.shortcuts import redirect
+            return redirect('inventario_productos')
+        return render(request, 'inventario/productos_tbody.html', {
+            'productos': [],
+            'readonly': readonly_flag,
+        })
     productos = _filtrar_productos(request.GET)
     readonly_flag = (request.GET.get('readonly') or '').lower() in ('1', 'true', 'yes', 'on')
     if not (request.headers.get('HX-Request')):
         from django.shortcuts import redirect
         return redirect('inventario_productos')
-    return render(request, 'modulos/inventario_productos_tbody.html', {
+    return render(request, 'inventario/productos_tbody.html', {
         'productos': productos,
         'readonly': readonly_flag,
     })
@@ -322,30 +329,38 @@ def buscar_productos(request):
 
 class CategoriaListView(ListView):
     model = Categoria
-    template_name = 'modulos/inventario_categorias_list.html'
+    template_name = 'inventario/categorias_list.html'
     context_object_name = 'categorias'
+
+    def get_paginate_by(self, queryset):
+        try:
+            size = int(self.request.GET.get('page_size', 25))
+        except Exception:
+            size = 25
+        return size if size in (10, 25, 50) else 25
 
 
 class CategoriaCreateView(CreateView):
     model = Categoria
     form_class = CategoriaForm
-    template_name = 'modulos/inventario_categoria_form.html'
+    template_name = 'inventario/categoria_form.html'
     success_url = reverse_lazy('inventario_categorias')
 
 
 class CategoriaUpdateView(UpdateView):
     model = Categoria
     form_class = CategoriaForm
-    template_name = 'modulos/inventario_categoria_form.html'
+    template_name = 'inventario/categoria_form.html'
     success_url = reverse_lazy('inventario_categorias')
 
 
 class CategoriaDeleteView(DeleteView):
     model = Categoria
-    template_name = 'modulos/confirm_delete.html'
+    template_name = 'common/confirm_delete.html'
     success_url = reverse_lazy('inventario_categorias')
 
 
+@login_required
 def kardex(request):
     """Listado de movimientos con filtros y cálculo de costo promedio ponderado (CPP).
 
@@ -395,20 +410,20 @@ def kardex(request):
             saldo_inicial_cant += signo * (m.cantidad or 0)
             saldo_inicial_valor += signo * float(m.costo_total or 0)
 
-    # Totales para resumen
+    # Totales para resumen usando campos desnormalizados
     tot_entradas_cant = 0
     tot_entradas_valor = 0.0
     tot_salidas_cant = 0
     tot_salidas_valor = 0.0
 
-    # Recorrer movimientos calculando CPP y valores
+    # Recorrer movimientos usando saldo/cpp almacenados
     saldo_cant = saldo_inicial_cant
     saldo_valor = saldo_inicial_valor
     movimientos = []
+    prev_cpp = (saldo_valor / saldo_cant) if (saldo_cant or 0) > 0 else 0.0
     for m in movimientos_qs[:1000]:
         cantidad = int(m.cantidad or 0)
         costo_total = float(m.costo_total or 0)
-        cpp_anterior = (saldo_valor / saldo_cant) if (saldo_cant or 0) > 0 else 0.0
 
         es_entrada = m.tipo in [
             KardexMovimiento.Tipo.ENTRADA_COMPRA,
@@ -424,23 +439,20 @@ def kardex(request):
         valor_mov = 0.0
         row_class = ''
         if es_entrada:
-            # Entradas suman cantidad y valor tal cual, CPP se recalcula
-            saldo_cant = (saldo_cant or 0) + cantidad
-            saldo_valor = (saldo_valor or 0.0) + costo_total
             valor_mov = costo_total
+            tot_entradas_cant += cantidad
+            tot_entradas_valor += costo_total
         elif es_salida:
-            # Salidas valoradas al CPP anterior
-            valor_mov = -1.0 * round(cpp_anterior * abs(cantidad), 2)
-            saldo_cant = (saldo_cant or 0) - abs(cantidad)
-            saldo_valor = (saldo_valor or 0.0) + valor_mov  # suma negativo
+            valor_mov = -1.0 * round(prev_cpp * abs(cantidad), 2)
+            tot_salidas_cant += abs(cantidad)
+            tot_salidas_valor += abs(valor_mov)
         else:
-            # Caso fallback: aplica signo por cantidad
             signo = 1 if cantidad >= 0 else -1
-            saldo_cant += cantidad
-            saldo_valor += signo * abs(costo_total)
             valor_mov = signo * abs(costo_total)
 
-        cpp_actual = (saldo_valor / saldo_cant) if (saldo_cant or 0) > 0 else 0.0
+        saldo_cant = int(getattr(m, 'saldo_cantidad_resultante', 0) or 0)
+        cpp_actual = float(getattr(m, 'costo_promedio_resultante', 0) or 0)
+        saldo_valor = round(saldo_cant * cpp_actual, 2)
 
         # Datos de referencia: documento y responsable (proveedor o usuario)
         doc_ref = ''
@@ -478,14 +490,6 @@ def kardex(request):
             # Si falla la resolución de referencias, dejar vacío sin romper la vista
             pass
 
-        # Acumular totales
-        if es_entrada:
-            tot_entradas_cant += cantidad
-            tot_entradas_valor += costo_total
-        elif es_salida:
-            tot_salidas_cant += abs(cantidad)
-            tot_salidas_valor += abs(valor_mov)
-
         movimientos.append({
             'mov': m,
             'valor_movimiento': valor_mov,
@@ -497,8 +501,9 @@ def kardex(request):
             'actor': actor,
             'es_entrada': es_entrada,
             'es_salida': es_salida,
-            'cpp_aplicado': cpp_anterior,
+            'cpp_aplicado': prev_cpp,
         })
+        prev_cpp = cpp_actual
 
     productos = Producto.objects.only('id', 'nombre').order_by('nombre')
     tipos = KardexMovimiento.Tipo.choices
@@ -516,12 +521,13 @@ def kardex(request):
             'salidas_valor': round(tot_salidas_valor, 2),
             'saldo_final_cantidad': saldo_cant,
             'saldo_final_valor': round(saldo_valor, 2),
-            'cpp_final': round((saldo_valor / saldo_cant) if (saldo_cant or 0) > 0 else 0.0, 2),
+            'cpp_final': round(prev_cpp, 2),
         },
     }
-    return render(request, 'modulos/inventario_kardex_list.html', context)
+    return render(request, 'inventario/kardex_list.html', context)
 
 
+@login_required
 def kardex_export(request):
     """Exporta el Kardex a CSV aplicando los mismos filtros y cálculo de CPP."""
     import csv
@@ -547,21 +553,8 @@ def kardex_export(request):
             movimientos_qs = movimientos_qs.filter(fecha__date__lte=fh)
     movimientos_qs = movimientos_qs.order_by('fecha')
 
-    # Calcular saldo inicial para CPP correcto
-    saldo_cant = 0
-    saldo_valor = 0.0
-    if producto_id:
-        base_qs = KardexMovimiento.objects.filter(producto_id=producto_id)
-        fd = parse_date(fecha_desde) if fecha_desde else None
-        if fd:
-            base_qs = base_qs.filter(fecha__date__lt=fd)
-        for m in base_qs.order_by('fecha').only('tipo', 'cantidad', 'costo_total'):
-            if m.tipo in [KardexMovimiento.Tipo.ENTRADA_COMPRA, KardexMovimiento.Tipo.ENTRADA_DEVOLUCION]:
-                saldo_cant += (m.cantidad or 0)
-                saldo_valor += float(m.costo_total or 0)
-            elif m.tipo in [KardexMovimiento.Tipo.SALIDA_VENTA, KardexMovimiento.Tipo.SALIDA_REPARACION, KardexMovimiento.Tipo.SALIDA_MERMA]:
-                saldo_cant -= (m.cantidad or 0)
-                saldo_valor -= float(m.costo_total or 0)
+    # Usar campos desnormalizados; prev_cpp servirá para valorar salidas
+    prev_cpp = 0.0
 
     response = HttpResponse(content_type='text/csv')
     filename = 'kardex.csv' if not producto_id else f'kardex_producto_{producto_id}.csv'
@@ -575,21 +568,16 @@ def kardex_export(request):
     for m in movimientos_qs[:5000]:
         cantidad = int(m.cantidad or 0)
         costo_total = float(m.costo_total or 0)
-        cpp_anterior = (saldo_valor / saldo_cant) if (saldo_cant or 0) > 0 else 0.0
         if m.tipo in [KardexMovimiento.Tipo.ENTRADA_COMPRA, KardexMovimiento.Tipo.ENTRADA_DEVOLUCION]:
-            saldo_cant += cantidad
-            saldo_valor += costo_total
             valor_mov = costo_total
         elif m.tipo in [KardexMovimiento.Tipo.SALIDA_VENTA, KardexMovimiento.Tipo.SALIDA_REPARACION, KardexMovimiento.Tipo.SALIDA_MERMA]:
-            valor_mov = -1.0 * round(cpp_anterior * abs(cantidad), 2)
-            saldo_cant -= abs(cantidad)
-            saldo_valor += valor_mov
+            valor_mov = -1.0 * round(prev_cpp * abs(cantidad), 2)
         else:
             signo = 1 if cantidad >= 0 else -1
-            saldo_cant += cantidad
-            saldo_valor += signo * abs(costo_total)
             valor_mov = signo * abs(costo_total)
-        cpp_actual = (saldo_valor / saldo_cant) if (saldo_cant or 0) > 0 else 0.0
+        saldo_cant = int(getattr(m, 'saldo_cantidad_resultante', 0) or 0)
+        cpp_actual = float(getattr(m, 'costo_promedio_resultante', 0) or 0)
+        saldo_valor = round(saldo_cant * cpp_actual, 2)
 
         # Resolver documento y responsable para exportación
         doc_ref = ''
@@ -640,5 +628,6 @@ def kardex_export(request):
             round(saldo_valor, 2),
             m.notas,
         ])
+        prev_cpp = cpp_actual
 
     return response
