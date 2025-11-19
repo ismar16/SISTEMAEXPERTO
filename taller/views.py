@@ -1,3 +1,4 @@
+from typing import Any
 from django.shortcuts import render
 from django.shortcuts import redirect, get_object_or_404
 from django.contrib import messages
@@ -11,6 +12,7 @@ from usuarios.models import PerfilUsuario
 from .forms import OrdenServicioForm, ServicioForm
 from inventario.models import Producto, Categoria
 from crm.models import Cliente
+from tienda_movil.utils import build_producto_query
 import json
 from decimal import Decimal, InvalidOperation
 
@@ -74,6 +76,7 @@ class OrdenServicioListView(LoginRequiredMixin, ListView):
     template_name = 'modulos/taller_ordenes_list.html'
     context_object_name = 'ordenes'
     ordering = ['-fecha_ingreso']
+    paginate_by = 25
 
     def get_queryset(self):
         qs = super().get_queryset().select_related('cliente', 'tecnico')
@@ -112,9 +115,10 @@ class OrdenServicioCreateView(LoginRequiredMixin, CreateView):
             }
             for p in productos_qs
         ]
-        clientes = list(Cliente.objects.values('id', 'nombre', 'telefono', 'email'))
-        servicios = list(Servicio.objects.filter(activo=True).values('id', 'nombre', 'precio'))
-        categorias = list(Categoria.objects.values('id', 'nombre'))
+        from django.core.cache import cache
+        clientes = cache.get_or_set('taller_clientes_catalogo', list[Any](Cliente.objects.values('id', 'nombre', 'telefono', 'email')), 300)
+        servicios = cache.get_or_set('taller_servicios_catalogo', list(Servicio.objects.filter(activo=True).values('id', 'nombre', 'precio')), 300)
+        categorias = cache.get_or_set('taller_categorias_catalogo', list(Categoria.objects.values('id', 'nombre')), 300)
         rep_cat = Categoria.objects.filter(nombre__iexact='Repuestos').first() or Categoria.objects.filter(nombre__icontains='repuesto').first()
         ctx.update({'productos': productos, 'clientes': clientes, 'servicios': servicios, 'categorias': categorias, 'rep_cat_id': getattr(rep_cat, 'id', None)})
         return ctx
@@ -203,9 +207,10 @@ class OrdenServicioUpdateView(LoginRequiredMixin, UpdateView):
             }
             for p in productos_qs
         ]
-        clientes = list(Cliente.objects.values('id', 'nombre', 'telefono', 'email'))
-        servicios = list(Servicio.objects.filter(activo=True).values('id', 'nombre', 'precio'))
-        categorias = list(Categoria.objects.values('id', 'nombre'))
+        from django.core.cache import cache
+        clientes = cache.get_or_set('taller_clientes_catalogo', list(Cliente.objects.values('id', 'nombre', 'telefono', 'email')), 300)
+        servicios = cache.get_or_set('taller_servicios_catalogo', list(Servicio.objects.filter(activo=True).values('id', 'nombre', 'precio')), 300)
+        categorias = cache.get_or_set('taller_categorias_catalogo', list(Categoria.objects.values('id', 'nombre')), 300)
         rep_cat = Categoria.objects.filter(nombre__iexact='Repuestos').first() or Categoria.objects.filter(nombre__icontains='repuesto').first()
         # Pre-cargar líneas existentes para inicializar los carritos en la edición
         try:
@@ -395,6 +400,8 @@ def buscar_servicios_catalogo(request):
     servicios = Servicio.objects.filter(activo=True)
     if q:
         servicios = servicios.filter(nombre__icontains=q)
+    if not (request.headers.get('HX-Request')):
+        return redirect('taller_servicios')
     return render(request, 'modulos/taller_servicios_catalogo_tbody.html', {'servicios': servicios})
 
 
@@ -431,14 +438,8 @@ def buscar_productos_taller(request):
     nombre = (request.GET.get('nombre') or request.GET.get('q') or '').strip()
     sku = (request.GET.get('sku') or '').strip()
     categoria_id = (request.GET.get('categoria') or '').strip()
-    q = Q()
-    if nombre:
-        q &= Q(nombre__icontains=nombre)
-    if sku:
-        q &= Q(sku__icontains=sku)
-    if categoria_id:
-        q &= Q(categoria_id=categoria_id)
-    else:
+    q = build_producto_query(nombre=nombre, sku=sku, categoria_id=int(categoria_id) if categoria_id.isdigit() else None)
+    if not categoria_id:
         rep_cat = Categoria.objects.filter(nombre__iexact='Repuestos').first() or Categoria.objects.filter(nombre__icontains='repuesto').first()
         if rep_cat:
             q &= Q(categoria_id=rep_cat.id)
@@ -459,6 +460,8 @@ def buscar_productos_taller(request):
         }
         for p in productos_qs
     ]
+    if not (request.headers.get('HX-Request')):
+        return redirect('taller_ordenes')
     return render(request, 'modulos/taller_productos_tbody.html', {'productos': productos})
 
 

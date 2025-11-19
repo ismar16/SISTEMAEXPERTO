@@ -32,6 +32,12 @@ class SesionCaja(models.Model):
     def __str__(self):
         return f"Caja {self.id} - {self.vendedor}"
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['vendedor', 'fecha_cierre']),
+            models.Index(fields=['fecha_apertura']),
+        ]
+
 
 class Venta(models.Model):
     cliente = models.ForeignKey(Cliente, on_delete=models.SET_NULL, null=True, blank=True)
@@ -87,6 +93,15 @@ class MovimientoCaja(models.Model):
 
     def __str__(self):
         return f"{self.get_tipo_display()} {self.monto} ({self.get_concepto_display()})"
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['sesion_caja', 'tipo']),
+            models.Index(fields=['tipo']),
+            models.Index(fields=['concepto']),
+            models.Index(fields=['fecha']),
+            models.Index(fields=['referencia_modelo', 'referencia_id']),
+        ]
 
 
 class SolicitudTrasladoCaja(models.Model):

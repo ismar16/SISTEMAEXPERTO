@@ -34,27 +34,24 @@ Las dependencias del proyecto están listadas en `requirements.txt`.
 
 ## Configuración por entorno
 
-El proyecto viene listo para desarrollo con SQLite sin variables de entorno.
-Para producción o bases de datos externas, define estas variables:
+Entorno de desarrollo usa SQLite por defecto. En producción, define variables de entorno obligatorias y seguras:
 
-- `DJANGO_SECRET_KEY` (obligatorio en producción)
-- `DJANGO_DEBUG` (`True`/`False`)
-- `DJANGO_ALLOWED_HOSTS` (coma-separado, p.ej. `midominio.com,api.midominio.com`)
-- `DJANGO_CSRF_TRUSTED_ORIGINS` (coma-separado, p.ej. `https://midominio.com,https://api.midominio.com`)
+- `DJANGO_SECRET_KEY` (obligatorio)
+- `DJANGO_DEBUG` (`True`/`False`) — en producción debe ser `False`
+- `DJANGO_ALLOWED_HOSTS` (coma-separado)
+- `DJANGO_CSRF_TRUSTED_ORIGINS` (coma-separado)
+- `CORS_ALLOW_ALL` (`True`/`False`) o `CORS_ALLOWED_ORIGINS` (coma-separado)
+- `CACHE_TIMEOUT` (segundos, por defecto `300`)
 
-### Base de datos (MySQL u otro backend)
+### Base de datos (MySQL)
 
-Para usar MySQL (o cualquier backend soportado por Django), define:
+Para usar MySQL, define:
 
 - `DB_ENGINE=django.db.backends.mysql`
-- `DB_NAME=mi_base`
-- `DB_USER=usuario`
-- `DB_PASSWORD=clave`
-- `DB_HOST=localhost`
-- `DB_PORT=3306`
+- `DB_NAME` `DB_USER` `DB_PASSWORD` `DB_HOST` `DB_PORT`
+- `DB_CONN_MAX_AGE` (segundos) para conexiones persistentes (pooling por Django)
 
-Si no se define `DB_ENGINE`, se usa SQLite (`db.sqlite3`). Si se usa MySQL, 
-el `settings.py` aplica `charset=utf8mb4` automáticamente.
+Si no defines `DB_ENGINE`, se usa SQLite (`db.sqlite3`).
 
 ## Estructura de modelos clave
 
@@ -77,6 +74,15 @@ el `settings.py` aplica `charset=utf8mb4` automáticamente.
 - UI para dashboard de reparaciones y POS unificado.
 - Reportes de rentabilidad (productos vs servicios).
 - Alertas de stock visibles en dashboard y email.
+ - Documentar APIs si se agregan (versionado `api/v1/`, OpenAPI).
+
+## Rendimiento y seguridad
+
+- Cache en catálogos del Taller para reducir consultas repetidas.
+- Paginación en listados largos (`taller_ordenes_list`).
+- Índices añadidos en modelos de Inventario y POS para acelerar consultas frecuentes.
+- CORS configurable sin dependencias externas.
+- No se versionan credenciales; define todas las variables en el entorno.
 
 ## Notas de despliegue
 

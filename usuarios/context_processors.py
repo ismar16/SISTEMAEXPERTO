@@ -1,4 +1,7 @@
+import logging
 from .models import PerfilUsuario
+
+logger = logging.getLogger(__name__)
 
 
 def permisos(request):
@@ -23,9 +26,9 @@ def permisos(request):
                 'usuarios': getattr(perfil, 'acceso_usuarios', False),
             }
         except PerfilUsuario.DoesNotExist:
-            pass
-        except Exception:
-            # Si la BD no está lista o hay columnas faltantes, mantener accesos en False
+            perfil = None
+        except Exception as e:
+            logger.exception("Error obteniendo perfil de usuario")
             perfil = None
     return {
         'perfil': perfil,

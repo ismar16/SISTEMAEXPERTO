@@ -39,14 +39,16 @@
       <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
           <span>Catálogo de Productos</span>
-          <a id="nuevoProductoBtn" class="btn btn-sm btn-outline-primary" target="_blank" title="Nuevo producto" href="{% url 'inventario_producto_nuevo' %}?next={% url 'compras_orden_nueva' %}">+</a>
+          <a id="nuevoProductoBtn" class="btn btn-sm btn-outline-primary" target="_blank" title="Nuevo producto" href="{% url 'inventario_producto_nuevo' %}?next={{ request.path|urlencode }}">+</a>
         </div>
         <div class="card-body p-0">
           <div id="catalogoCompraFiltros" class="p-2 d-flex gap-2 align-items-center" 
                 hx-get="{% url 'compras_buscar_productos' %}" 
                 hx-target="#productosCompraTbody" 
                 hx-trigger="load, change, keyup delay:300ms, change from:#ordenCompraForm select[name='proveedor']"
-                hx-include="#catalogoCompraFiltros input, #ordenCompraForm select[name='proveedor']">
+                hx-include="#catalogoCompraFiltros input, #ordenCompraForm select[name='proveedor']"
+                hx-push-url="false"
+                hx-on:keydown.enter="event.preventDefault()">
             <input type="text" name="sku" class="form-control form-control-sm" placeholder="SKU" style="max-width:160px" />
             <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Nombre" />
             <input type="text" name="marca" class="form-control form-control-sm" placeholder="Marca" style="max-width:160px" />
@@ -97,14 +99,49 @@
     </div>
   </div>
 
-  <div class="d-flex justify-content-end gap-2 mt-3">
-    <a href="{% url 'compras_ordenes' %}" class="btn btn-outline-secondary">Cancelar</a>
-    <button type="submit" class="btn btn-primary">{% if object %}Actualizar Orden{% else %}Guardar Orden{% endif %}</button>
-  </div>
+        <div class="d-flex justify-content-between align-items-center gap-2 mt-3">
+          <div class="text-muted small">
+            {% if object %}
+              {% if serial_items_count %}
+                Hay {{ serial_items_count }} productos que requieren captura de IMEIs.
+              {% else %}
+                No hay productos con IMEI en esta orden.
+              {% endif %}
+            {% else %}
+              Guarda la orden y luego captura IMEIs si corresponde.
+            {% endif %}
+          </div>
+          <a href="{% url 'compras_ordenes' %}" class="btn btn-outline-secondary">Cancelar</a>
+          {% if object %}
+          <button type="button" class="btn btn-outline-success" id="capturarImeisBtn"
+                  hx-get="{% url 'compras_orden_modal_capturar_imei' object.id %}"
+                  hx-target="#capturaImeisModalContent" hx-swap="innerHTML"
+                  hx-trigger="click"
+                  data-bs-toggle="modal" data-bs-target="#capturaImeisModal">Capturar IMEIs</button>
+          {% else %}
+          <button type="button" class="btn btn-outline-success" disabled title="Guarda la orden para capturar IMEIs">Capturar IMEIs</button>
+          {% endif %}
+          <button type="submit" class="btn btn-primary">{% if object %}Actualizar Orden{% else %}Guardar Orden{% endif %}</button>
+        </div>
 </form>
 
 <script>
   const ocItems = [];
+  // Pre-cargar items existentes en edición
+  {% if items_existentes_json %}
+  try {
+    const parsed = JSON.parse('{{ items_existentes_json|escapejs }}');
+    if (Array.isArray(parsed)) {
+      parsed.forEach(r => ocItems.push({
+        producto_id: r.producto_id,
+        nombre: r.nombre,
+        cantidad: parseInt(r.cantidad || 1),
+        costo: parseFloat(r.costo || 0)
+      }));
+      window.addEventListener('DOMContentLoaded', renderOcItems);
+    }
+  } catch(e) {}
+  {% endif %}
 
   function agregarItemCompra(id, nombre, costo) {
     const idx = ocItems.findIndex(r => r.producto_id === id);
@@ -149,6 +186,19 @@ document.getElementById('ocTotal').textContent = `C$ ${total.toFixed(2)}`;
   document.getElementById('ordenCompraForm').addEventListener('submit', function(e) {
     document.getElementById('items_json').value = JSON.stringify(ocItems);
   });
+
+  // Abrir modal automáticamente al terminar de cargar contenido HTMX
+  (function(){
+    document.body.addEventListener('htmx:afterSwap', function(evt){
+      if (evt.target && evt.target.id === 'capturaImeisModalContent') {
+        try {
+          const modalEl = document.getElementById('capturaImeisModal');
+          const modal = new bootstrap.Modal(modalEl);
+          modal.show();
+        } catch (e) {}
+      }
+    });
+  })();
 </script>
 <script>
   // Actualiza el enlace de "Nuevo producto" con el proveedor seleccionado actual
@@ -157,7 +207,7 @@ document.getElementById('ocTotal').textContent = `C$ ${total.toFixed(2)}`;
     const sel = document.querySelector('#ordenCompraForm select[name="proveedor"]');
     function updateHref(){
       const base = btn.getAttribute('data-base') || btn.href.split('?')[0];
-      const next = encodeURIComponent('{% url 'compras_orden_nueva' %}');
+      const next = encodeURIComponent('{{ request.path }}');
       const prov = sel && sel.value ? `&proveedor=${encodeURIComponent(sel.value)}` : '';
       btn.href = `${base}?next=${next}${prov}`;
     }
@@ -176,3 +226,11 @@ document.getElementById('ocTotal').textContent = `C$ ${total.toFixed(2)}`;
 </script>
 {# Revertido: se elimina el script de generación de filas por unidad #}
 {% endblock %}
+<!-- Modal Captura IMEIs -->
+<div class="modal fade" id="capturaImeisModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content" id="capturaImeisModalContent">
+      <!-- contenido HTMX -->
+    </div>
+  </div>
+ </div>

@@ -8,7 +8,7 @@ User = get_user_model()
 
 
 class Proveedor(models.Model):
-    nombre = models.CharField(max_length=255)
+    nombre = models.CharField(max_length=255, db_index=True)
     telefono = models.CharField(max_length=20, blank=True)
     email = models.EmailField(blank=True)
     ruc = models.CharField(max_length=20, blank=True)
@@ -38,6 +38,13 @@ class OrdenCompra(models.Model):
     notas = models.CharField(max_length=255, blank=True)
     facturada_en_caja = models.BooleanField(default=False)
     fecha_facturada = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['estado']),
+            models.Index(fields=['fecha_creacion']),
+            models.Index(fields=['fecha_recibida']),
+        ]
 
     def __str__(self):
         return f"OC #{self.id} - {self.proveedor} - {self.estado}"

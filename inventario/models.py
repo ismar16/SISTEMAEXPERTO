@@ -11,18 +11,11 @@ class Categoria(models.Model):
 
 
 class Producto(models.Model):
-    class Tipo(models.TextChoices):
-        TELEFONO = 'telefono', 'Teléfono'
-        ELECTRODOMESTICO = 'electrodomestico', 'Electrodoméstico'
-        ACCESORIO = 'accesorio', 'Accesorio'
-        REPUESTO = 'repuesto', 'Repuesto'
-
     sku = models.CharField(max_length=100, unique=True)
-    nombre = models.CharField(max_length=255)
+    nombre = models.CharField(max_length=255, db_index=True)
     descripcion = models.TextField(blank=True)
-    marca = models.CharField(max_length=100, blank=True)
-    modelo = models.CharField(max_length=100, blank=True)
-    tipo = models.CharField(max_length=20, choices=Tipo.choices, default=Tipo.ACCESORIO)
+    marca = models.CharField(max_length=100, blank=True, db_index=True)
+    modelo = models.CharField(max_length=100, blank=True, db_index=True)
     categoria = models.ForeignKey(Categoria, null=True, blank=True, on_delete=models.SET_NULL)
     # Catálogo maestro: sugerido y bandera de serialización
     precio_venta_sugerido = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -62,6 +55,11 @@ class KardexMovimiento(models.Model):
 
     class Meta:
         ordering = ['-fecha']
+        indexes = [
+            models.Index(fields=['producto', 'fecha']),
+            models.Index(fields=['tipo']),
+            models.Index(fields=['referencia_modelo', 'referencia_id']),
+        ]
 
     def __str__(self):
         return f"{self.producto} {self.tipo} x{self.cantidad}"

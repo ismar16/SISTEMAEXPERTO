@@ -37,9 +37,9 @@ class OrdenServicio(models.Model):
     cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE)
     tecnico = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     equipo_tipo = models.CharField(max_length=100)
-    marca = models.CharField(max_length=100, blank=True)
-    modelo = models.CharField(max_length=100, blank=True)
-    imei_serie = models.CharField(max_length=50, blank=True)
+    marca = models.CharField(max_length=100, blank=True, db_index=True)
+    modelo = models.CharField(max_length=100, blank=True, db_index=True)
+    imei_serie = models.CharField(max_length=50, blank=True, db_index=True)
     problema_reportado = models.TextField()
     diagnostico_tecnico = models.TextField(blank=True)
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.RECIBIDO)
@@ -61,6 +61,13 @@ class OrdenServicio(models.Model):
     patron = models.BooleanField(default=False)
     fecha_creacion = models.DateTimeField(default=timezone.now)
     fecha_actualizacion = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['estado']),
+            models.Index(fields=['fecha_ingreso']),
+            models.Index(fields=['fecha_entrega']),
+        ]
 
     def __str__(self):
         return f"OT #{self.id} - {self.cliente} - {self.estado}"

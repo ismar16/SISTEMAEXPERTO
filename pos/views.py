@@ -1,3 +1,4 @@
+import logging
 from django.shortcuts import render, redirect
 from django.utils import timezone
 from django.urls import reverse_lazy
@@ -13,6 +14,8 @@ from django.db.models import Q
 from django.contrib import messages
 from decimal import Decimal
 
+logger = logging.getLogger(__name__)
+
 
 def _sesion_activa(user):
     if not user.is_authenticated:
@@ -26,7 +29,8 @@ def _caja_asignada(user):
     try:
         from .models import Caja
         return Caja.objects.filter(asignada_a=user, activa=True).first()
-    except Exception:
+    except Exception as e:
+        logger.exception("Error obteniendo caja asignada")
         return None
 
 
@@ -44,7 +48,8 @@ def _saldo_sesion(sesion):
             MovimientoCaja.objects.filter(sesion_caja=sesion, tipo='egreso')
             .aggregate(s=Sum('monto'))['s'] or 0
         )
-    except Exception:
+    except Exception as e:
+        logger.exception("Error calculando saldo de sesión")
         ingresos = Decimal('0')
         egresos = Decimal('0')
     ingresos = Decimal(str(ingresos))
@@ -63,7 +68,8 @@ def _saldo_global():
         ingresos = Decimal(str(ingresos))
         egresos = Decimal(str(egresos))
         return float(ingresos - egresos)
-    except Exception:
+    except Exception as e:
+        logger.exception("Error calculando saldo global")
         return 0.0
 
 
@@ -476,13 +482,29 @@ def cajas_admin_list(request):
 
     from .models import Caja
     cajas = Caja.objects.select_related('asignada_a').order_by('es_principal', 'nombre')
-    vendedores = PerfilUsuario.objects.filter(rol=PerfilUsuario.Rol.VENDEDOR, activo=True).select_related('usuario').order_by('usuario__username')
-    # Estado por vendedor
+    vendedores = (
+        PerfilUsuario.objects
+        .filter(rol=PerfilUsuario.Rol.VENDEDOR, activo=True)
+        .select_related('usuario')
+        .order_by('usuario__username')
+    )
+    cajas_activas_map = {c.asignada_a_id: c for c in Caja.objects.filter(activa=True).select_related('asignada_a')}
+    sesiones_abiertas_qs = (
+        SesionCaja.objects
+        .filter(fecha_cierre__isnull=True)
+        .order_by('-fecha_apertura')
+        .select_related('vendedor')
+    )
+    sesion_por_vendedor = {}
+    for s in sesiones_abiertas_qs:
+        vid = getattr(s.vendedor, 'id', None)
+        if vid is not None and vid not in sesion_por_vendedor:
+            sesion_por_vendedor[vid] = s
     estado_vendedores = []
     for v in vendedores:
         user = v.usuario
-        caja_asignada = Caja.objects.filter(asignada_a=user, activa=True).first()
-        sesion = SesionCaja.objects.filter(vendedor=user, fecha_cierre__isnull=True).order_by('-fecha_apertura').first()
+        caja_asignada = cajas_activas_map.get(user.id)
+        sesion = sesion_por_vendedor.get(user.id)
         saldo = _saldo_sesion(sesion)
         estado_vendedores.append({
             'usuario': user,

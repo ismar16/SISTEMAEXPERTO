@@ -10,11 +10,17 @@ from django.utils import timezone
 from .models import OrdenCompra, Proveedor, OrdenCompraItem
 from inventario.models import Producto, ProductoProveedor
 from django.db.models import Q
+from tienda_movil.utils import build_producto_query
 import json
 from .forms import ProveedorForm, OrdenCompraForm
 from django.shortcuts import get_object_or_404, redirect
 from django.db.models import Sum
 from .models import AutorizacionCompra
+from django.db.models import Q
+
+COLORES_DEF = [
+    'Negro', 'Azul', 'Rojo', 'Blanco', 'Gris', 'Verde', 'Morado', 'Dorado', 'Plateado'
+]
 
 
 def home(request):
@@ -32,6 +38,7 @@ class ProveedorListView(LoginRequiredMixin, ListView):
     template_name = 'modulos/compras_proveedores_list.html'
     context_object_name = 'proveedores'
     ordering = ['nombre']
+    paginate_by = 25
 
 
 class ProveedorCreateView(LoginRequiredMixin, CreateView):
@@ -46,6 +53,13 @@ class OrdenCompraListView(LoginRequiredMixin, ListView):
     template_name = 'modulos/compras_ordenes_list.html'
     context_object_name = 'ordenes'
     ordering = ['-fecha_creacion']
+    paginate_by = 25
+
+    def get_queryset(self):
+        return (
+            super().get_queryset()
+            .select_related('proveedor', 'creada_por')
+        )
 
 
 class OrdenCompraCreateView(LoginRequiredMixin, CreateView):
@@ -108,7 +122,28 @@ class OrdenCompraUpdateView(LoginRequiredMixin, UpdateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        # Vista original sin captura por unidad (IMEI/Color)
+        try:
+            items_existentes = [
+                {
+                    'producto_id': it.producto_id,
+                    'nombre': it.producto.nombre,
+                    'cantidad': int(it.cantidad or 1),
+                    'costo': float(it.costo_unitario or 0),
+                }
+                for it in self.object.items.select_related('producto').all()
+            ]
+        except Exception:
+            items_existentes = []
+        import json
+        ctx['items_existentes_json'] = json.dumps(items_existentes)
+        try:
+            serial_count = sum(
+                1 for it in self.object.items.select_related('producto').all()
+                if getattr(it.producto, 'usa_serial', False) or str(getattr(it.producto, 'tipo', '')) == 'telefono'
+            )
+        except Exception:
+            serial_count = 0
+        ctx['serial_items_count'] = serial_count
         return ctx
 
     def form_valid(self, form):
@@ -116,6 +151,41 @@ class OrdenCompraUpdateView(LoginRequiredMixin, UpdateView):
         from django.utils import timezone
         was_received = bool(self.object.fecha_recibida)
         new_estado = form.cleaned_data.get('estado')
+        # Actualizar items si se envía items_json
+        items_json = self.request.POST.get('items_json') or ''
+        if items_json:
+            try:
+                items = json.loads(items_json)
+            except json.JSONDecodeError:
+                items = []
+            try:
+                self.object.items.all().delete()
+            except Exception:
+                pass
+            subtotal = 0.0
+            for it in items:
+                try:
+                    producto_id = int(it.get('producto_id'))
+                    cantidad = int(it.get('cantidad', 1))
+                    costo = float(it.get('costo', 0))
+                except (TypeError, ValueError):
+                    continue
+                total_costo = round(costo * cantidad, 2)
+                OrdenCompraItem.objects.create(
+                    orden=self.object,
+                    producto_id=producto_id,
+                    cantidad=cantidad,
+                    costo_unitario=costo,
+                    total_costo=total_costo,
+                )
+                subtotal += total_costo
+            impuestos = round(subtotal * 0.18, 2)
+            total = round(subtotal + impuestos, 2)
+            self.object.subtotal = subtotal
+            self.object.impuestos = impuestos
+            self.object.total = total
+            self.object.save(update_fields=['subtotal', 'impuestos', 'total'])
+        # No forzar redirección a captura por estado; se usa el modal manualmente
         if new_estado == OrdenCompra.Estado.RECIBIDA and not was_received:
             form.instance.fecha_recibida = timezone.now()
             response = super().form_valid(form)
@@ -142,6 +212,99 @@ class OrdenCompraUpdateView(LoginRequiredMixin, UpdateView):
             return response
         # Otro caso: solo guardar cambios sin tocar kardex/stock
         return super().form_valid(form)
+
+
+@login_required
+def capturar_imei_compra(request, pk):
+    oc = get_object_or_404(OrdenCompra.objects.select_related('proveedor'), pk=pk)
+    items = list(oc.items.select_related('producto').all())
+    # Filtrar solo productos que requieren serial; los demás se reciben automáticamente
+    serial_items = [it for it in items if getattr(it.producto, 'usa_serial', False)]
+    if request.method == 'POST':
+        from inventario.models import ArticuloInventario, KardexMovimiento
+        import re
+        errores = []
+        total_movs = []
+        seen_imeis = set()
+        for it in serial_items:
+            cantidad = int(it.cantidad or 0)
+            imeis = []
+            for idx in range(1, cantidad + 1):
+                i1 = (request.POST.get(f'imei_1_{it.id}_{idx}') or '').strip()
+                i2 = (request.POST.get(f'imei_2_{it.id}_{idx}') or '').strip()
+                color = (request.POST.get(f'color_{it.id}_{idx}') or '').strip()
+                if not i1:
+                    errores.append(f"Falta IMEI 1 para {it.producto.nombre} unidad #{idx}")
+                # Validación de formato: 14 a 16 dígitos
+                if i1 and not re.fullmatch(r"\d{14,16}", i1):
+                    errores.append(f"IMEI 1 inválido para {it.producto.nombre} unidad #{idx}")
+                if i2 and not re.fullmatch(r"\d{14,16}", i2):
+                    errores.append(f"IMEI 2 inválido para {it.producto.nombre} unidad #{idx}")
+                # Duplicados en captura
+                for val in [i1, i2]:
+                    if val:
+                        key = f"{val}"
+                        if key in seen_imeis:
+                            errores.append(f"IMEI duplicado en captura: {val}")
+                        else:
+                            seen_imeis.add(key)
+                        # Duplicados en BD
+                        try:
+                            from inventario.models import ArticuloInventario
+                            if ArticuloInventario.objects.filter(Q(imei_1=val) | Q(imei_2=val)).exists():
+                                errores.append(f"IMEI ya registrado en inventario: {val}")
+                        except Exception:
+                            pass
+                imeis.append((i1 or None, i2 or None))
+            if errores:
+                messages.error(request, '\n'.join(errores))
+                # reconstruir contexto
+                serial_items_ctx = [{'item': sit, 'rango': list(range(1, int(sit.cantidad or 0) + 1))} for sit in serial_items]
+                return render(request, 'modulos/compras_capturar_imei.html', {'orden': oc, 'serial_items': serial_items_ctx, 'colores_def': COLORES_DEF})
+            for (i1, i2) in imeis:
+                ArticuloInventario.objects.create(
+                    producto=it.producto,
+                    imei_1=i1,
+                    imei_2=i2,
+                    color=color,
+                    costo_adquisicion=it.costo_unitario,
+                    condicion=ArticuloInventario.Condicion.NUEVO,
+                    orden_compra=oc,
+                )
+            total_movs.append({'producto': it.producto, 'cantidad': cantidad, 'costo_unitario': float(it.costo_unitario), 'total_costo': float(it.total_costo)})
+        # Para ítems no serializados, crear artículos sin IMEI
+        for it in items:
+            if getattr(it.producto, 'usa_serial', False):
+                continue
+            for _ in range(int(it.cantidad or 0)):
+                ArticuloInventario.objects.create(
+                    producto=it.producto,
+                    costo_adquisicion=it.costo_unitario,
+                    condicion=ArticuloInventario.Condicion.NUEVO,
+                    orden_compra=oc,
+                )
+            total_movs.append({'producto': it.producto, 'cantidad': int(it.cantidad or 0), 'costo_unitario': float(it.costo_unitario), 'total_costo': float(it.total_costo)})
+
+        # Registrar kardex por cada ítem
+        for mov in total_movs:
+            KardexMovimiento.objects.create(
+                producto=mov['producto'],
+                tipo=KardexMovimiento.Tipo.ENTRADA_COMPRA,
+                cantidad=mov['cantidad'],
+                costo_unitario=mov['costo_unitario'],
+                costo_total=mov['total_costo'],
+                referencia_modelo='OrdenCompra',
+                referencia_id=oc.id,
+                notas='Recepción de orden de compra (captura IMEI)',
+            )
+        # Marcar recibida
+        oc.estado = OrdenCompra.Estado.RECIBIDA
+        oc.fecha_recibida = timezone.now()
+        oc.save(update_fields=['estado', 'fecha_recibida'])
+        messages.success(request, f"OC #{oc.id} recibida y artículos serializados registrados.")
+        return redirect('compras_ordenes')
+    serial_items_ctx = [{'item': it, 'rango': list(range(1, int(it.cantidad or 0) + 1))} for it in serial_items]
+    return render(request, 'modulos/compras_capturar_imei.html', {'orden': oc, 'serial_items': serial_items_ctx, 'colores_def': COLORES_DEF})
 
 
 def _filtrar_ordenes(request):
@@ -190,12 +353,12 @@ def exportar_ordenes_csv(request):
 
 
 def buscar_productos_compra(request):
-    """HTMX: Catálogo para compras filtrado por proveedor (si se indica)."""
+    """Catálogo para compras filtrado por proveedor y criterios flexibles."""
     nombre = (request.GET.get('nombre') or '').strip()
     sku = (request.GET.get('sku') or '').strip()
     marca = (request.GET.get('marca') or '').strip()
     proveedor_id = (request.GET.get('proveedor') or '').strip()
-
+    from django.db.models import Q
     q = Q()
     if nombre:
         q |= Q(nombre__icontains=nombre)
@@ -203,7 +366,6 @@ def buscar_productos_compra(request):
         q |= Q(sku__icontains=sku)
     if marca:
         q |= Q(marca__icontains=marca)
-
     productos_qs = Producto.objects.filter(q) if (nombre or sku or marca) else Producto.objects.all()
 
     costos_map = {}
@@ -221,6 +383,7 @@ def buscar_productos_compra(request):
             # Mostrar stock disponible por artículos relacionados
             'stock': getattr(p, 'stock_disponible', 0),
             'costo': float(costos_map.get(p.id, getattr(p, 'costo_adquisicion', 0) or 0)),
+            'serial': bool(getattr(p, 'usa_serial', False) or str(getattr(p, 'tipo', '')) == 'telefono'),
         }
         for p in productos_qs.order_by('nombre')[:100]
     ]
@@ -230,98 +393,22 @@ def buscar_productos_compra(request):
         'productos': productos,
         'proveedor_id': proveedor_id,
     }
+    if not (request.headers.get('HX-Request')):
+        from django.shortcuts import redirect
+        return redirect('compras_ordenes')
     return render(request, 'modulos/compras_productos_tbody.html', ctx)
 
 
 @login_required
 def facturar_compra(request, pk):
-    """Registra el egreso en caja para una compra recibida, solo si hoy hay ingresos suficientes.
-    No afecta caja durante la creación ni recepción: se difiere al momento de facturar.
-    """
-    oc = get_object_or_404(OrdenCompra, pk=pk)
-    # Debe estar recibida y no facturada aún
-    if oc.estado != OrdenCompra.Estado.RECIBIDA or oc.facturada_en_caja:
-        return redirect('compras_ordenes')
-
-    # Requiere sesión de caja activa
-    try:
-        from pos.views import _sesion_activa, _saldo_sesion
-        from pos.models import MovimientoCaja, SolicitudTrasladoCaja
-        from usuarios.models import PerfilUsuario
-    except Exception:
-        return redirect('compras_ordenes')
-
-    sesion = _sesion_activa(request.user)
-    if not sesion:
-        return redirect('compras_ordenes')
-
-    # Validación basada en saldo de la sesión/caja actual: monto inicial + ingresos - egresos
-    disponible_sesion = _saldo_sesion(sesion)
-
-    total_compra = float(oc.total or 0)
-    disponible = float(disponible_sesion or 0)
-
-    if total_compra <= disponible:
-        # Registrar egreso y marcar facturada
-        MovimientoCaja.objects.create(
-            sesion_caja=sesion,
-            usuario=request.user,
-            tipo='egreso',
-            concepto='compra',
-            monto=oc.total,
-            referencia_modelo='OrdenCompra',
-            referencia_id=oc.id,
-            notas='Egreso por facturación de compra',
-        )
-        oc.facturada_en_caja = True
-        oc.fecha_facturada = timezone.now()
-        oc.save(update_fields=['facturada_en_caja', 'fecha_facturada'])
-        messages.success(request, f"Compra OC #{oc.id} facturada en caja.")
-        return redirect('compras_ordenes')
-
-    # Fondos insuficientes en la sesión: si el usuario es ADMIN, permitir y crear solicitud de capital automática
-    try:
-        perfil = PerfilUsuario.objects.get(usuario=request.user)
-    except PerfilUsuario.DoesNotExist:
-        perfil = None
-
-    if perfil and perfil.rol == PerfilUsuario.Rol.ADMIN:
-        # Registrar el egreso aunque no alcance el saldo de la sesión
-        MovimientoCaja.objects.create(
-            sesion_caja=sesion,
-            usuario=request.user,
-            tipo='egreso',
-            concepto='compra',
-            monto=oc.total,
-            referencia_modelo='OrdenCompra',
-            referencia_id=oc.id,
-            notas='Egreso por compra facturada por administrador con déficit en caja.',
-        )
-        oc.facturada_en_caja = True
-        oc.fecha_facturada = timezone.now()
-        oc.save(update_fields=['facturada_en_caja', 'fecha_facturada'])
-
-        deficit = round(total_compra - disponible, 2)
-        if deficit > 0:
-            SolicitudTrasladoCaja.objects.create(
-                sesion_destino=sesion,
-                solicitante=request.user,
-                monto=deficit,
-                notas=f"Auto-solicitud de capital por déficit al facturar OC #{oc.id}",
-                estado='pendiente',
-            )
+    from .services import facturar_compra_en_caja
+    estado, deficit = facturar_compra_en_caja(request, int(pk))
+    if estado == 'facturada':
+        if deficit and deficit > 0:
             messages.info(request, f"Se generó automáticamente una solicitud de capital por C$ {deficit} para cubrir el déficit.")
-
-        messages.success(request, f"Compra OC #{oc.id} facturada en caja del administrador.")
-        return redirect('compras_ordenes')
-
-    # Caso general (no admin): crear autorización
-    AutorizacionCompra.objects.create(
-        orden=oc,
-        solicitada_por=request.user,
-        notas='Autorización solicitada por fondos insuficientes en caja del vendedor.'
-    )
-    messages.warning(request, f"Fondos insuficientes en su caja. Se solicitó autorización para la OC #{oc.id}.")
+        messages.success(request, f"Compra OC #{pk} facturada en caja.")
+    elif estado == 'autorizacion_creada':
+        messages.warning(request, f"Fondos insuficientes en su caja. Se solicitó autorización para la OC #{pk}.")
     return redirect('compras_ordenes')
 
 
@@ -377,3 +464,10 @@ def aprobar_autorizacion(request, pk):
 
     messages.success(request, f"Autorización #{aut.id} aprobada y OC #{oc.id} pagada desde fondos generales.")
     return redirect('compras_autorizaciones')
+@login_required
+def capturar_imei_modal(request, pk):
+    oc = get_object_or_404(OrdenCompra.objects.select_related('proveedor'), pk=pk)
+    items = list(oc.items.select_related('producto').all())
+    serial_items = [it for it in items if getattr(it.producto, 'usa_serial', False) or str(getattr(it.producto, 'tipo', '')) == 'telefono']
+    serial_items_ctx = [{'item': it, 'rango': list(range(1, int(it.cantidad or 0) + 1))} for it in serial_items]
+    return render(request, 'modulos/compras_capturar_imei_modal.html', {'orden': oc, 'serial_items': serial_items_ctx, 'colores_def': COLORES_DEF})

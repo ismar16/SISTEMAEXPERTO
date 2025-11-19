@@ -202,7 +202,7 @@
                 <th class="text-center">Acción</th>
               </tr>
             </thead>
-            <tbody id="serializados-tbody" hx-target="#serializados-tbody">
+            <tbody id="serializados-tbody" hx-target="#serializados-tbody" hx-swap="innerHTML">
               <!-- Contenido HTMX -->
             </tbody>
           </table>
@@ -287,6 +287,9 @@ const currency = (n) => `C$ ${Number(n).toFixed(2)}`;
     const base = "{% url 'pos_buscar_articulos' 0 %}";
     const url = base.replace('/0/', `/${id}/`);
     tbody.setAttribute('hx-get', url);
+    htmx.process(tbody);
+    // Indicador de carga
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Cargando artículos...</td></tr>';
     htmx.trigger(tbody, 'load');
     const modal = new bootstrap.Modal(document.getElementById('modalArticulosSerializados'));
     modal.show();

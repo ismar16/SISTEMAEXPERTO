@@ -1,7 +1,7 @@
 {% for p in productos %}
 <tr>
   <td>{{ p.sku }}</td>
-  <td>{{ p.nombre }}</td>
+  <td>{{ p.nombre }} {% if p.serial %}<span class="badge bg-warning text-dark ms-1">IMEI</span>{% endif %}</td>
   <td class="text-end">{{ p.stock }}</td>
   <td class="text-end">C$ {{ p.costo }}</td>
   <td class="text-center">

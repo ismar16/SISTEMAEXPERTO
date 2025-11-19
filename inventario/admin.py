@@ -17,8 +17,8 @@ class CategoriaAdmin(admin.ModelAdmin):
 
 @admin.register(Producto)
 class ProductoAdmin(admin.ModelAdmin):
-    list_display = ("id", "sku", "nombre", "marca", "modelo", "tipo", "precio_venta_sugerido", "usa_serial", "stock_disponible")
-    list_filter = ("tipo", "usa_serial")
+    list_display = ("id", "sku", "nombre", "marca", "modelo", "categoria", "precio_venta_sugerido", "usa_serial", "stock_disponible")
+    list_filter = ("categoria", "usa_serial")
     search_fields = ("sku", "nombre", "marca", "modelo")
 
 
@@ -56,5 +56,5 @@ class ArticuloInventarioAdmin(admin.ModelAdmin):
         "orden_compra",
         "venta",
     )
-    list_filter = ("estado", "condicion", "producto__tipo")
+    list_filter = ("estado", "condicion")
     search_fields = ("producto__nombre", "producto__sku", "imei_1", "imei_2")

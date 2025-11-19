@@ -14,7 +14,6 @@ class CrossSellFact(Fact):
     cliente: str
     producto_id: int
     producto_nombre: str
-    producto_tipo: str
     producto_categoria: str
 
 
@@ -24,12 +23,12 @@ class VentasEngine(KnowledgeEngine):
         self.recomendaciones: List[Dict] = []
 
     @Rule(AS.f << CrossSellFact(venta_id=MATCH.vid, cliente=MATCH.c, producto_id=MATCH.pid,
-                                producto_nombre=MATCH.pn, producto_tipo=MATCH.pt, producto_categoria=MATCH.pc))
-    def sugerir_accesorios(self, vid, c, pid, pn, pt, pc):
+                                producto_nombre=MATCH.pn, producto_categoria=MATCH.pc))
+    def sugerir_accesorios(self, vid, c, pid, pn, pc):
         # Buscar accesorios con stock disponible (>0) usando ArticuloInventario
         accesorios = (
             Producto.objects
-            .filter(tipo=Producto.Tipo.ACCESORIO)
+            .filter(categoria__nombre__icontains='accesor')
             .annotate(stock_disponible=Count('articulos', filter=Qm(articulos__estado='disponible')))
             .filter(stock_disponible__gt=0)
             .order_by('-stock_disponible')[:5]
@@ -79,7 +78,6 @@ def cargar_hechos(engine: VentasEngine):
             cliente=str(getattr(it.venta.cliente, 'nombre', '') or ''),
             producto_id=p.id,
             producto_nombre=p.nombre,
-            producto_tipo=p.tipo,
             producto_categoria=p.categoria.nombre if p.categoria else '',
         ))
 

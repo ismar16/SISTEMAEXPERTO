@@ -1,0 +1,86 @@
+<div class="modal-header">
+  <h5 class="modal-title">Capturar IMEIs · OC #{{ orden.id }} · {{ orden.proveedor.nombre }}</h5>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+  {% if not serial_items %}
+    <div class="alert alert-info">No hay productos que requieran IMEI/serial en esta orden.</div>
+  {% else %}
+  <form method="post" action="{% url 'compras_orden_capturar_imei' orden.id %}" id="formCapturaImeis" hx-post="{% url 'compras_orden_capturar_imei' orden.id %}" hx-target="#capturaImeisModalContent" hx-swap="innerHTML">
+    {% csrf_token %}
+    {% if errores %}
+      <div class="alert alert-danger">{{ errores|join:', ' }}</div>
+    {% endif %}
+    {% for sec in serial_items %}
+      {% with it=sec.item %}
+      <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <h6 class="mb-2">{{ it.producto.nombre }} · Cantidad: {{ it.cantidad }}</h6>
+          <span class="text-muted small">Costo unitario: C$ {{ it.costo_unitario }}</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>IMEI 1</th>
+                <th>IMEI 2 (opcional)</th>
+                <th>Color</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for idx in sec.rango %}
+              <tr>
+                <td>{{ idx }}</td>
+                <td><input type="text" name="imei_1_{{ it.id }}_{{ idx }}" class="form-control imei-input" placeholder="IMEI 1" required pattern="\d{14,16}" maxlength="16" data-item-id="{{ it.id }}"></td>
+                <td><input type="text" name="imei_2_{{ it.id }}_{{ idx }}" class="form-control imei-input" placeholder="IMEI 2" pattern="\d{14,16}" maxlength="16" data-item-id="{{ it.id }}"></td>
+                <td><input type="text" name="color_{{ it.id }}_{{ idx }}" class="form-control" placeholder="Color" list="colores_def"></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <div class="small text-muted">IMEIs ingresados: <span id="count_{{ it.id }}">0</span> / {{ it.cantidad }}</div>
+        </div>
+      </div>
+      {% endwith %}
+    {% endfor %}
+  </form>
+  {% endif %}
+</div>
+<datalist id="colores_def">
+  {% for c in colores_def %}
+    <option value="{{ c }}"></option>
+  {% endfor %}
+ </datalist>
+<div class="modal-footer">
+  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+  {% if serial_items %}
+  <button type="submit" form="formCapturaImeis" class="btn btn-success" id="submitBtn">Guardar IMEIs y recibir</button>
+  {% endif %}
+</div>
+<script>
+  (function(){
+    function updateCounts(){
+      const inputs = document.querySelectorAll('.imei-input[required]');
+      const counts = {};
+      inputs.forEach(inp => {
+        const id = inp.getAttribute('data-item-id');
+        counts[id] = counts[id] || {entered:0, total:0};
+        counts[id].total++;
+        if ((inp.value||'').trim().length > 0) counts[id].entered++;
+      });
+      let allOk = true;
+      Object.keys(counts).forEach(id => {
+        const el = document.getElementById('count_'+id);
+        if (el) el.textContent = counts[id].entered;
+        if (counts[id].entered !== counts[id].total) allOk = false;
+      });
+      const btn = document.getElementById('submitBtn');
+      if (btn) btn.disabled = !allOk;
+    }
+    document.addEventListener('input', function(e){
+      if (e.target.classList.contains('imei-input')) updateCounts();
+    });
+    window.addEventListener('DOMContentLoaded', updateCounts);
+  })();
+</script>

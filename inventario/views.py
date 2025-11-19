@@ -1,8 +1,9 @@
+import logging
 from django.shortcuts import render
 from django.utils import timezone
 from django.urls import reverse_lazy
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-from django.db.models import Q
+from django.db.models import Q, Subquery, OuterRef
 from django.db.models import Count, F
 from .models import Producto, KardexMovimiento, Categoria, ProductoProveedor, ArticuloInventario
 from .forms import ProductoForm, CategoriaForm
@@ -12,6 +13,8 @@ from django.db import transaction
 import random
 import time
 from decimal import Decimal
+
+logger = logging.getLogger(__name__)
 
 
 def home(request):
@@ -32,13 +35,15 @@ class ProductoListView(ListView):
     model = Producto
     template_name = 'modulos/inventario_productos_list.html'
     context_object_name = 'productos'
+    paginate_by = 25
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         from .models import Categoria
+        from compras.models import Proveedor
         ctx.update({
-            'tipos': Producto.Tipo.choices,
             'categorias': Categoria.objects.all(),
+            'proveedores': Proveedor.objects.all(),
         })
         return ctx
 
@@ -73,22 +78,11 @@ class ProductoCreateView(CreateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        FormSet = self.get_formset_class()
-        if self.request.method == 'POST':
-            # Bind to an unsaved instance to preserve user input when main form invalid
-            temp_instance = getattr(self, 'object', None) or Producto()
-            ctx['pp_formset'] = FormSet(self.request.POST, instance=temp_instance)
-        else:
-            # Si llega ?proveedor=<id>, prellenar el formset con ese proveedor
-            proveedor_id = (self.request.GET.get('proveedor') or '').strip()
-            if proveedor_id and proveedor_id.isdigit():
-                try:
-                    initial = [{'proveedor': int(proveedor_id), 'es_proveedor_principal': True, 'activo': True}]
-                    ctx['pp_formset'] = FormSet(initial=initial)
-                except Exception:
-                    ctx['pp_formset'] = FormSet()
-            else:
-                ctx['pp_formset'] = FormSet()
+        from compras.models import Proveedor
+        proveedores = list(Proveedor.objects.order_by('nombre').values('id', 'nombre'))
+        ctx['proveedores'] = proveedores
+        proveedor_id = (self.request.GET.get('proveedor') or '').strip()
+        ctx['selected_proveedor_id'] = int(proveedor_id) if proveedor_id.isdigit() else None
         # Prefijar SKU autogenerado para evitar que el usuario lo escriba
         if 'form' in ctx and hasattr(ctx['form'], 'fields'):
             try:
@@ -97,7 +91,8 @@ class ProductoCreateView(CreateView):
                 if not ctx['form'].initial.get('precio_venta_sugerido'):
                     pv = getattr(getattr(ctx.get('form'), 'instance', None), 'precio_venta_sugerido', 0) or 0
                     ctx['form'].initial['precio_venta_sugerido'] = pv
-            except Exception:
+            except Exception as e:
+                logger.exception("Error inicializando formulario de producto")
                 pass
         # Choices para condición y valores iniciales de los campos adicionales
         ctx['condiciones_articulo'] = ArticuloInventario.Condicion.choices
@@ -114,51 +109,32 @@ class ProductoCreateView(CreateView):
         return nxt or super().get_success_url()
 
     def form_valid(self, form):
-        FormSet = self.get_formset_class()
         with transaction.atomic():
             self.object = form.save()
-            formset = FormSet(self.request.POST, instance=self.object)
-            if not formset.is_valid():
-                # Rollback and show errors
-                messages.error(self.request, 'Corrige los errores en proveedores del producto.')
+            try:
+                from .models import Producto as Pm
+                if str(self.object.tipo) == str(Pm.Tipo.TELEFONO) and not self.object.usa_serial:
+                    self.object.usa_serial = True
+                    self.object.save(update_fields=['usa_serial'])
+            except Exception as e:
+                logger.exception("Error ajustando bandera usa_serial")
+                pass
+            proveedor_id = (self.request.POST.get('proveedor_principal') or '').strip()
+            if not proveedor_id or not proveedor_id.isdigit():
+                messages.error(self.request, 'Selecciona el proveedor principal del producto.')
                 return self.render_to_response(self.get_context_data(form=form))
-
-            # Validate at least one proveedor asociado
-            has_supplier = any(
-                (not fs.cleaned_data.get('DELETE', False)) and fs.cleaned_data.get('proveedor')
-                for fs in formset.forms if hasattr(fs, 'cleaned_data')
+            from compras.models import Proveedor
+            prov = Proveedor.objects.filter(pk=int(proveedor_id)).first()
+            if not prov:
+                messages.error(self.request, 'Proveedor inválido.')
+                return self.render_to_response(self.get_context_data(form=form))
+            ProductoProveedor.objects.create(
+                producto=self.object,
+                proveedor=prov,
+                codigo_proveedor=self.object.sku,
+                es_proveedor_principal=True,
+                activo=True,
             )
-            if not has_supplier:
-                messages.error(self.request, 'Debes asociar al menos un proveedor al producto.')
-                return self.render_to_response(self.get_context_data(form=form))
-
-            formset.save()
-            # Completar datos automáticamente en asociaciones
-            asociaciones = list(ProductoProveedor.objects.filter(producto=self.object).order_by('-es_proveedor_principal', 'id'))
-            for pp in asociaciones:
-                changed = False
-                if not pp.codigo_proveedor:
-                    pp.codigo_proveedor = self.object.sku
-                    changed = True
-                if changed:
-                    pp.save(update_fields=['codigo_proveedor'])
-
-            # Enforce exactly one proveedor principal
-            if asociaciones:
-                elegido = None
-                # Prefer a marked principal; otherwise first
-                for pp in asociaciones:
-                    if pp.es_proveedor_principal:
-                        elegido = pp
-                        break
-                if not elegido:
-                    elegido = asociaciones[0]
-                for pp in asociaciones:
-                    nuevo = (pp.pk == elegido.pk)
-                    if pp.es_proveedor_principal != nuevo:
-                        pp.es_proveedor_principal = nuevo
-                        pp.save(update_fields=['es_proveedor_principal'])
-                # Sin sincronización de costos a nivel Producto en el nuevo esquema
 
             # Crear artículos iniciales según inputs extra del formulario (para replicar vista anterior)
             numero_serie = (self.request.POST.get('numero_serie') or '').strip()
@@ -223,56 +199,46 @@ class ProductoUpdateView(UpdateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        FormSet = self.get_formset_class()
-        if self.request.method == 'POST':
-            ctx['pp_formset'] = FormSet(self.request.POST, instance=self.object)
-        else:
-            ctx['pp_formset'] = FormSet(instance=self.object)
+        from compras.models import Proveedor
+        proveedores = list(Proveedor.objects.order_by('nombre').values('id', 'nombre'))
+        ctx['proveedores'] = proveedores
+        actual = ProductoProveedor.objects.filter(producto=self.object, es_proveedor_principal=True).first()
+        ctx['selected_proveedor_id'] = getattr(actual, 'proveedor_id', None)
         return ctx
 
     def form_valid(self, form):
-        FormSet = self.get_formset_class()
         with transaction.atomic():
             self.object = form.save()
-            formset = FormSet(self.request.POST, instance=self.object)
-            if not formset.is_valid():
-                messages.error(self.request, 'Corrige los errores en proveedores del producto.')
-                return self.render_to_response(self.get_context_data(form=form))
-
-            has_supplier = any(
-                (not fs.cleaned_data.get('DELETE', False)) and fs.cleaned_data.get('proveedor')
-                for fs in formset.forms if hasattr(fs, 'cleaned_data')
-            )
-            if not has_supplier:
-                messages.error(self.request, 'Debes mantener al menos un proveedor asociado al producto.')
-                return self.render_to_response(self.get_context_data(form=form))
-
-            formset.save()
-            # Completar datos automáticamente en asociaciones
-            asociaciones = list(ProductoProveedor.objects.filter(producto=self.object).order_by('-es_proveedor_principal', 'id'))
-            for pp in asociaciones:
-                changed = False
-                if not pp.codigo_proveedor:
-                    pp.codigo_proveedor = self.object.sku
-                    changed = True
-                if changed:
-                    pp.save(update_fields=['codigo_proveedor'])
-
-            # Enforce exactly one proveedor principal
-            if asociaciones:
-                elegido = None
-                for pp in asociaciones:
-                    if pp.es_proveedor_principal:
-                        elegido = pp
-                        break
-                if not elegido:
-                    elegido = asociaciones[0]
-                for pp in asociaciones:
-                    nuevo = (pp.pk == elegido.pk)
-                    if pp.es_proveedor_principal != nuevo:
-                        pp.es_proveedor_principal = nuevo
-                        pp.save(update_fields=['es_proveedor_principal'])
-                
+            try:
+                from .models import Producto as Pm
+                if str(self.object.tipo) == str(Pm.Tipo.TELEFONO) and not self.object.usa_serial:
+                    self.object.usa_serial = True
+                    self.object.save(update_fields=['usa_serial'])
+            except Exception:
+                pass
+            proveedor_id = (self.request.POST.get('proveedor_principal') or '').strip()
+            from compras.models import Proveedor
+            if proveedor_id and proveedor_id.isdigit():
+                prov = Proveedor.objects.filter(pk=int(proveedor_id)).first()
+                if prov:
+                    asociaciones = list(ProductoProveedor.objects.filter(producto=self.object))
+                    elegido = None
+                    for pp in asociaciones:
+                        if pp.proveedor_id == prov.id:
+                            elegido = pp
+                            break
+                    if not elegido:
+                        elegido = ProductoProveedor.objects.create(
+                            producto=self.object,
+                            proveedor=prov,
+                            codigo_proveedor=self.object.sku,
+                            activo=True,
+                        )
+                    for pp in ProductoProveedor.objects.filter(producto=self.object):
+                        nuevo = (pp.pk == elegido.pk)
+                        if pp.es_proveedor_principal != nuevo:
+                            pp.es_proveedor_principal = nuevo
+                            pp.save(update_fields=['es_proveedor_principal'])
         return super().form_valid(form)
 
 
@@ -293,11 +259,12 @@ def _filtrar_productos(params):
     if modelo := params.get('modelo'):
         q &= Q(modelo__icontains=modelo)
     # Revertido: sin búsqueda por IMEI/serie ni condición desde productos
-    # Filtro por tipo (restaurado)
-    if (tipo := params.get('tipo')):
-        q &= Q(tipo=tipo)
     if categoria := params.get('categoria'):
         q &= Q(categoria_id=categoria)
+    # Filtro por proveedor principal o asociado
+    prov = (params.get('proveedor') or '').strip()
+    if prov and str(prov).isdigit():
+        q &= Q(productoproveedor__proveedor_id=int(prov))
     # Rango de precio sugerido
     try:
         precio_min = params.get('precio_min')
@@ -313,8 +280,15 @@ def _filtrar_productos(params):
         pass
     qs = Producto.objects.filter(q)
     # Anotar stock disponible con alias original
+    principal_nombre_sq = Subquery(
+        ProductoProveedor.objects
+        .filter(producto_id=OuterRef('pk'))
+        .order_by('-es_proveedor_principal', 'id')
+        .values('proveedor__nombre')[:1]
+    )
     qs = qs.annotate(
-        stock_disponible=Count('articulos', filter=Q(articulos__estado='disponible'))
+        stock_disponible=Count('articulos', filter=Q(articulos__estado='disponible')),
+        proveedor_principal_nombre=principal_nombre_sq,
     )
     # Sin filtros por IMEI/serie ni condición en esta vista
     # Filtros por stock mínimo/máximo (opcionales)
@@ -337,6 +311,9 @@ def buscar_productos(request):
     """HTMX: filtra productos y devuelve el tbody de la tabla."""
     productos = _filtrar_productos(request.GET)
     readonly_flag = (request.GET.get('readonly') or '').lower() in ('1', 'true', 'yes', 'on')
+    if not (request.headers.get('HX-Request')):
+        from django.shortcuts import redirect
+        return redirect('inventario_productos')
     return render(request, 'modulos/inventario_productos_tbody.html', {
         'productos': productos,
         'readonly': readonly_flag,

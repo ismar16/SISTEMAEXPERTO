@@ -11,6 +11,7 @@
         <span class="badge bg-success">{{ p.stock_disponible }}</span>
       {% endif %}
     </td>
+    <td>{{ p.proveedor_principal_nombre|default:"-" }}</td>
     <td>{% if p.categoria %}{{ p.categoria.nombre }}{% else %}-{% endif %}</td>
     {% if not readonly %}
     <td>
@@ -21,6 +22,6 @@
   </tr>
 {% empty %}
   <tr>
-    <td colspan="{% if readonly %}6{% else %}7{% endif %}" class="text-muted">Sin resultados</td>
+    <td colspan="{% if readonly %}7{% else %}8{% endif %}" class="text-muted">Sin resultados</td>
   </tr>
 {% endfor %}

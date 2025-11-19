@@ -1,11 +1,12 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% block title %}Productos{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="mb-0">Productos</h2>
+  <h2 class="mb-0">{% trans "Productos" %}</h2>
   <div>
-    <a href="{% url 'inventario_producto_nuevo' %}" class="btn btn-success">Nuevo producto</a>
+    <a href="{% url 'inventario_producto_nuevo' %}" class="btn btn-success">{% trans "Nuevo producto" %}</a>
   </div>
 </div>
 
@@ -23,18 +24,18 @@
     <input type="text" name="modelo" class="form-control" placeholder="Modelo">
   </div>
   <div class="col-12 col-md-3">
-    <select name="tipo" class="form-select">
-      <option value="">Tipo</option>
-      {% for t in tipos %}
-        <option value="{{ t.0 }}">{{ t.1 }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-12 col-md-3">
     <select name="categoria" class="form-select">
       <option value="">Categoría</option>
       {% for categoria in categorias %}
         <option value="{{ categoria.id }}">{{ categoria.nombre }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-12 col-md-3">
+    <select name="proveedor" class="form-select">
+      <option value="">Proveedor</option>
+      {% for prov in proveedores %}
+        <option value="{{ prov.id }}">{{ prov.nombre }}</option>
       {% endfor %}
     </select>
   </div>
@@ -52,8 +53,9 @@
   </div>
 </form>
 
+<div id="productos-list">
 <div class="table-responsive">
-  <table class="table table-sm table-hover align-middle">
+  <table class="table table-sm table-hover align-middle w-100">
     <thead>
       <tr>
         <th>SKU</th>
@@ -61,6 +63,7 @@
         <th>Marca</th>
         <th>Precio</th>
         <th>Stock</th>
+        <th>Proveedor</th>
         <th>Categoría</th>
         <th>Acciones</th>
       </tr>
@@ -69,5 +72,19 @@
       {% include 'modulos/inventario_productos_tbody.html' %}
     </tbody>
   </table>
+  </div>
+<div class="d-flex justify-content-between align-items-center py-2">
+  <span class="text-muted">{% trans "Página" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+  <div class="btn-group">
+    {% with qs=request.GET.urlencode %}
+    {% if page_obj.has_previous %}
+      <a class="btn btn-outline-secondary btn-sm" hx-get="?{% if qs %}{{ qs }}&{% endif %}page={{ page_obj.previous_page_number }}" hx-target="#productos-list" hx-select="#productos-list" hx-push-url="true">{% trans "Anterior" %}</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+      <a class="btn btn-outline-secondary btn-sm" hx-get="?{% if qs %}{{ qs }}&{% endif %}page={{ page_obj.next_page_number }}" hx-target="#productos-list" hx-select="#productos-list" hx-push-url="true">{% trans "Siguiente" %}</a>
+    {% endif %}
+    {% endwith %}
+  </div>
+</div>
 </div>
 {% endblock %}

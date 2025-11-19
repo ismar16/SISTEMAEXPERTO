@@ -12,7 +12,7 @@
     <form method="post" novalidate>
       {% csrf_token %}
       <div class="row g-3">
-        <!-- Fila 1: SKU / Nombre -->
+         <!-- Fila 1: SKU / Nombre -->
         <div class="col-12 col-md-6">
           <label class="form-label">Sku</label>
           {{ form.sku }}
@@ -43,14 +43,14 @@
           {% if form.modelo.errors %}<div class="text-danger small">{{ form.modelo.errors|striptags }}</div>{% endif %}
         </div>
 
-        <!-- IMEI 1 / IMEI 2 -->
+        <!-- Usa IMEI/serial -->
         <div class="col-12 col-md-6">
-          <label class="form-label">IMEI 1</label>
-          <input type="text" name="numero_serie" class="form-control rounded-3" placeholder="IMEI 1" />
-        </div>
-        <div class="col-12 col-md-6">
-          <label class="form-label">IMEI 2</label>
-          <input type="text" name="imei" class="form-control rounded-3" placeholder="IMEI 2" />
+          <label class="form-label">Requiere IMEI/serial</label>
+          <div class="form-check">
+            {{ form.usa_serial }}
+            <label class="form-check-label ms-1">Marcar si el producto requiere IMEI/serial por unidad</label>
+          </div>
+          <div class="form-text">Los teléfonos se marcan automáticamente.</div>
         </div>
 
         <!-- Categoría / Condición -->
@@ -83,54 +83,49 @@
           <input type="number" min="0" name="stock_inicial" class="form-control rounded-3" value="{{ extra_defaults.stock_inicial }}" />
         </div>
 
-        <!-- Campo tipo oculto para mantener el valor por defecto del modelo -->
-        {{ form.tipo.as_hidden }}
-        <!-- Ocultamos usa_serial; se deduce de los campos anteriores -->
-        {{ form.usa_serial.as_hidden }}
+        
       </div>
 
       <hr class="my-4">
-      <h5 class="mb-2">Proveedores del producto</h5>
-      {% if pp_formset %}
-        {{ pp_formset.management_form }}
-        <div class="table-responsive">
-          <table class="table table-sm align-middle">
-            <thead>
-              <tr>
-                <th>Proveedor</th>
-                <th>Principal</th>
-                <th>Activo</th>
-                <th>Eliminar</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for f in pp_formset %}
-                <tr>
-                  <td>
-                    {{ f.proveedor }}
-                    {% if f.proveedor.errors %}<div class="text-danger small">{{ f.proveedor.errors|striptags }}</div>{% endif %}
-                  </td>
-                  <td>
-                    {{ f.es_proveedor_principal }}
-                    {% if f.es_proveedor_principal.errors %}<div class="text-danger small">{{ f.es_proveedor_principal.errors|striptags }}</div>{% endif %}
-                  </td>
-                  <td>
-                    {{ f.activo }}
-                    {% if f.activo.errors %}<div class="text-danger small">{{ f.activo.errors|striptags }}</div>{% endif %}
-                  </td>
-                  <td>{{ f.DELETE }}</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+      <h5 class="mb-2">Proveedor principal</h5>
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <label class="form-label">Proveedor</label>
+          <select name="proveedor_principal" class="form-select rounded-3">
+            <option value="">--------</option>
+            {% for prov in proveedores %}
+              <option value="{{ prov.id }}" {% if selected_proveedor_id == prov.id %}selected{% endif %}>{{ prov.nombre }}</option>
+            {% endfor %}
+          </select>
+          <div class="text-muted small mt-1">Se asociará como proveedor principal del producto.</div>
         </div>
-        <div class="text-muted small mt-1">El SKU del proveedor se autocompleta con el SKU del producto y el costo se gestiona arriba en “Costo adquisición”.</div>
-      {% endif %}
-
-      <div class="mt-3">
-        <button type="submit" class="btn btn-success">Guardar</button>
-      </div>
-    </form>
   </div>
- </div>
+
+  <div class="mt-3">
+    <button type="submit" class="btn btn-success">Guardar</button>
+  </div>
+  </form>
+</div>
+</div>
+<script>
+  (function(){
+    const chk = document.querySelector('input[name="usa_serial"]');
+    const imeiRows = [];
+    // En esta versión no capturamos IMEIs en alta de producto; se capturan en recepción por OC.
+    // Este script solo muestra ayuda si se marca usa_serial.
+    function updateHint(){
+      const hint = document.getElementById('imeiHint');
+      if (!hint) return;
+      hint.style.display = (chk && chk.checked) ? 'block' : 'none';
+    }
+    const hintDiv = document.createElement('div');
+    hintDiv.id = 'imeiHint';
+    hintDiv.className = 'alert alert-info mt-2';
+    hintDiv.textContent = 'Los IMEIs se capturan al recibir la orden de compra.';
+    const target = document.querySelector('input[name="stock_inicial"]');
+    if (target) target.parentElement.appendChild(hintDiv);
+    updateHint();
+    if (chk) chk.addEventListener('change', updateHint);
+  })();
+</script>
 {% endblock %}

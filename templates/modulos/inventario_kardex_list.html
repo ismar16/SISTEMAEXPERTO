@@ -9,7 +9,7 @@
   </div>
 </div>
 
-<form class="row g-2 mb-3" method="get">
+<form class="row g-2 mb-3" method="get" hx-get="?" hx-target="#kdx-wrap" hx-select="#kdx-wrap" hx-push-url="true">
   <div class="col-12 col-md-3">
     <select name="producto" class="form-select">
       <option value="">Producto</option>
@@ -38,6 +38,7 @@
   </div>
 </form>
 
+<div id="kdx-wrap">
 {% if resumen %}
 <div class="row g-3 mb-3">
   <div class="col-12 col-md-3">
@@ -72,7 +73,7 @@
       </div>
     </div>
   </div>
-</div>
+ </div>
 {% endif %}
 
 <div class="table-responsive">
@@ -90,7 +91,7 @@
     /* Ocultar columna de producto cuando se filtra por producto */
     .kdx-table .hide-col { display: none; }
   </style>
-  <table class="table table-sm table-hover align-middle kdx-table">
+  <table class="table table-sm table-hover align-middle kdx-table w-100">
     <thead>
       <tr>
         <th rowspan="2">Fecha</th>
@@ -156,5 +157,6 @@
       {% endfor %}
     </tbody>
   </table>
+</div>
 </div>
 {% endblock %}

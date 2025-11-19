@@ -24,12 +24,16 @@
         .badge-success { background: var(--brand-green); }
         .sidebar .nav-link .nav-icon { display: inline-flex; width: 1.5rem; justify-content: center; align-items: center; margin-right: .5rem; }
         .sidebar .nav-link .nav-text { white-space: nowrap; }
+        .card { width: 100%; }
+        .table-responsive { width: 100%; }
+        .table { width: 100%; }
         /* Estado colapsado: solo iconos visibles */
         .layout.sidebar-collapsed aside.sidebar { flex: 0 0 58px; max-width: 58px; }
         .layout.sidebar-collapsed main { flex: 1 1 auto; max-width: calc(100% - 58px); }
         .layout.sidebar-collapsed .sidebar .section-title, .layout.sidebar-collapsed .sidebar hr { display: none; }
         .layout.sidebar-collapsed .sidebar .nav-link { text-align: center; padding-left: .5rem; padding-right: .5rem; }
         .layout.sidebar-collapsed .sidebar .nav-link .nav-text { display: none; }
+        main.htmx-request { opacity: .6; transition: opacity .15s ease-in-out; }
     </style>
     {% block head %}{% endblock %}
     </head>
@@ -58,7 +62,7 @@
         <div class="row g-0">
             <!-- Sidebar -->
             {% if user.is_authenticated %}
-            <aside class="col-12 col-md-3 col-lg-2 sidebar p-3">
+            <aside class="col-12 col-md-3 col-lg-2 sidebar p-3" hx-boost="true" hx-target="main" hx-select="main" hx-push-url="true" hx-indicator="#page-indicator">
                 <div class="mb-4">
                     <div class="section-title">Navegación</div>
                     <ul class="nav flex-column">
@@ -143,7 +147,7 @@
             {% endif %}
 
             <!-- Main content -->
-            <main class="col-12 {% if user.is_authenticated %}col-md-9 col-lg-10{% endif %} p-4">
+            <main class="col-12 {% if user.is_authenticated %}col-md-9 col-lg-10{% endif %} p-4" hx-select="main" hx-push-url="true" hx-indicator="#page-indicator">
                 {% if messages %}
                   <div class="mb-3">
                     {% for message in messages %}
@@ -159,6 +163,9 @@
         </div>
     </div>
 
+    <div id="page-indicator" class="htmx-indicator position-fixed top-0 end-0 m-3" style="z-index:1060;">
+      <div class="spinner-border text-secondary" role="status"><span class="visually-hidden">Cargando…</span></div>
+    </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/htmx.org@1.9.12"></script>
     <script>

@@ -101,12 +101,12 @@ WSGI_APPLICATION = 'tienda_movil.wsgi.application'
 # Base de datos
 # Por defecto usa SQLite para desarrollo. Configurable vía variables de entorno.
 # Variables admitidas: DB_ENGINE, DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT
-DB_ENGINE = os.environ.get('DB_ENGINE', 'django.db.backends.mysql')
-DB_NAME = os.environ.get('DB_NAME', 'mi_tienda_bd')
-DB_USER = os.environ.get('DB_USER', 'root')
-DB_PASSWORD = os.environ.get('DB_PASSWORD', '202520')
-DB_HOST = os.environ.get('DB_HOST', '127.0.0.1')
-DB_PORT = os.environ.get('DB_PORT', '3306')
+DB_ENGINE = os.environ.get('DB_ENGINE', '')
+DB_NAME = os.environ.get('DB_NAME', '')
+DB_USER = os.environ.get('DB_USER', '')
+DB_PASSWORD = os.environ.get('DB_PASSWORD', '')
+DB_HOST = os.environ.get('DB_HOST', '')
+DB_PORT = os.environ.get('DB_PORT', '')
 
 # Configurar MySQL por defecto con PyMySQL (overrideable vía entorno)
 if 'mysql' in DB_ENGINE:
@@ -121,6 +121,7 @@ if 'mysql' in DB_ENGINE:
             'OPTIONS': {
                 'charset': 'utf8mb4',
             },
+            'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '300')),
         }
     }
 else:
@@ -128,6 +129,7 @@ else:
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
+            'CONN_MAX_AGE': 0,
         }
     }
 
@@ -196,6 +198,32 @@ LOGGING = {
         'level': 'INFO' if DEBUG else 'WARNING',
     },
 }
+
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'tienda_movil-local',
+        'TIMEOUT': int(os.environ.get('CACHE_TIMEOUT', '300')),
+    }
+}
+
+CORS_ALLOW_ALL = (os.environ.get('CORS_ALLOW_ALL', 'False') == 'True')
+CORS_ALLOWED_ORIGINS = (
+    os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',')
+    if os.environ.get('CORS_ALLOWED_ORIGINS') else []
+)
+CORS_ALLOW_METHODS = (
+    os.environ.get('CORS_ALLOW_METHODS', 'GET,POST,PUT,PATCH,DELETE,OPTIONS').split(',')
+)
+CORS_ALLOW_HEADERS = (
+    os.environ.get('CORS_ALLOW_HEADERS', 'Authorization,Content-Type,X-CSRFToken').split(',')
+)
+
+# Activar CORS middleware al final
+try:
+    MIDDLEWARE.append('usuarios.middleware_cors.CorsMiddleware')
+except Exception:
+    pass
 
 # Parámetros del Sistema Experto
 # Inventario
