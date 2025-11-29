@@ -16,4 +16,6 @@ urlpatterns = [
     path('productos/buscar/', views.buscar_productos_compra, name='compras_buscar_productos'),
     path('ordenes/buscar/', views.buscar_ordenes, name='compras_ordenes_buscar'),
     path('ordenes/exportar/', views.exportar_ordenes_csv, name='compras_ordenes_exportar'),
+    path('ordenes/ticket/<int:pk>/', views.ticket_compra, name='compras_ticket'),
+    path('ordenes/<int:pk>/toolbar/', views.orden_compra_toolbar, name='compras_orden_toolbar'),
 ]

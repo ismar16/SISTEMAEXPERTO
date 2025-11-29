@@ -1,4 +1,7 @@
 from django.db import models
+from django.core.exceptions import ValidationError
+from django.db.models import Sum
+from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from inventario.models import Producto
@@ -39,18 +42,46 @@ class SesionCaja(models.Model):
         ]
 
 
+class CajaSaldo(models.Model):
+    caja = models.OneToOneField(Caja, on_delete=models.CASCADE, related_name='saldo')
+    saldo_actual = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    ultima_actualizacion = models.DateTimeField(default=timezone.now)
+
+    def __str__(self):
+        return f"Saldo {self.caja.nombre}: {self.saldo_actual}"
+
+    class Meta:
+        verbose_name = 'Saldo de Caja'
+        verbose_name_plural = 'Saldos de Cajas'
+
+
 class Venta(models.Model):
+    # --- NUEVO: Opciones para clasificar el ticket ---
+    class TipoVenta(models.TextChoices):
+        VENTA = 'venta', 'Venta Productos'
+        SERVICIO = 'servicio', 'Servicio Taller'
+        MIXTO = 'mixto', 'Mixto'
+
     cliente = models.ForeignKey(Cliente, on_delete=models.SET_NULL, null=True, blank=True)
     vendedor = models.ForeignKey(User, on_delete=models.PROTECT)
     sesion_caja = models.ForeignKey(SesionCaja, on_delete=models.SET_NULL, null=True, blank=True)
     fecha = models.DateTimeField(default=timezone.now)
+    
+    # --- NUEVO: Campo que guarda qué tipo de ticket es ---
+    tipo_venta = models.CharField(
+        max_length=10, 
+        choices=TipoVenta.choices, 
+        default=TipoVenta.VENTA
+    )
+    
     subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     impuestos = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     notas = models.CharField(max_length=255, blank=True)
 
     def __str__(self):
-        return f"Venta #{self.id} - {self.fecha.date()}"
+        # Ahora el string mostrará si fue Servicio o Venta
+        return f"{self.get_tipo_venta_display()} #{self.id} - {self.fecha.date()}"
 
 
 class VentaItem(models.Model):
@@ -76,7 +107,8 @@ class MovimientoCaja(models.Model):
         EGRESO = 'egreso', 'Egreso'
 
     class Concepto(models.TextChoices):
-        VENTA = 'venta', 'Venta'
+        VENTA = 'venta', 'Venta Productos'
+        SERVICIO = 'servicio', 'Cobro Servicio' # <--- NUEVO: Para separar el dinero del taller
         COMPRA = 'compra', 'Compra'
         GASTO = 'gasto', 'Gasto'
         INGRESO_MANUAL = 'ingreso_manual', 'Ingreso manual'
@@ -103,8 +135,32 @@ class MovimientoCaja(models.Model):
             models.Index(fields=['referencia_modelo', 'referencia_id']),
         ]
 
+    def save(self, *args, **kwargs):
+        if self.monto is None:
+            self.monto = Decimal('0')
+        if Decimal(str(self.monto)) < Decimal('0'):
+            raise ValidationError("El monto del movimiento no puede ser negativo.")
+        if self.tipo == MovimientoCaja.Tipo.EGRESO:
+            caja = getattr(self.sesion_caja, 'caja', None)
+            saldo = None
+            if caja and getattr(caja, 'saldo', None):
+                try:
+                    saldo = Decimal(str(caja.saldo.saldo_actual or 0))
+                except Exception:
+                    saldo = Decimal('0')
+            else:
+                ingresos = MovimientoCaja.objects.filter(sesion_caja=self.sesion_caja, tipo='ingreso').aggregate(total=Sum('monto'))['total'] or Decimal('0')
+                egresos = MovimientoCaja.objects.filter(sesion_caja=self.sesion_caja, tipo='egreso').aggregate(total=Sum('monto'))['total'] or Decimal('0')
+                saldo = Decimal(str(self.sesion_caja.monto_inicial or 0)) + Decimal(str(ingresos)) - Decimal(str(egresos))
+            if saldo < Decimal(str(self.monto)):
+                raise ValidationError("Fondos insuficientes en la caja para registrar el egreso.")
+        super().save(*args, **kwargs)
+
 
 class SolicitudTrasladoCaja(models.Model):
+    class Tipo(models.TextChoices):
+        INGRESO = 'ingreso', 'Solicitud de Ingreso'
+        EGRESO = 'egreso', 'Solicitud de Egreso'
     class Estado(models.TextChoices):
         PENDIENTE = 'pendiente', 'Pendiente'
         APROBADO = 'aprobado', 'Aprobado'
@@ -114,6 +170,7 @@ class SolicitudTrasladoCaja(models.Model):
     solicitante = models.ForeignKey(User, on_delete=models.PROTECT, related_name='traslados_solicitados_por')
     monto = models.DecimalField(max_digits=12, decimal_places=2)
     notas = models.CharField(max_length=255, blank=True)
+    tipo = models.CharField(max_length=10, choices=Tipo.choices, default=Tipo.INGRESO)
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PENDIENTE)
     fecha_solicitud = models.DateTimeField(default=timezone.now)
     aprobador = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='traslados_aprobados')

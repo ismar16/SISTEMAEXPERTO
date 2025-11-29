@@ -1,0 +1,41 @@
+<form hx-post="{% url 'crm_cliente_editar_htmx' cliente.id %}" hx-target="#modalClienteEditBody" hx-swap="outerHTML" method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <div class="mb-3">
+    <label class="form-label">Nombre</label>
+    {{ form.nombre }}
+    {% if form.nombre.errors %}<div class="text-danger small">{{ form.nombre.errors.0 }}</div>{% endif %}
+  </div>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label">Teléfono</label>
+      {{ form.telefono }}
+      {% if form.telefono.errors %}<div class="text-danger small">{{ form.telefono.errors.0 }}</div>{% endif %}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Email</label>
+      {{ form.email }}
+      {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors.0 }}</div>{% endif %}
+    </div>
+  </div>
+  <div class="row g-3 mt-0">
+    <div class="col-md-6">
+      <label class="form-label">DNI/RUC</label>
+      {{ form.dni_ruc }}
+      {% if form.dni_ruc.errors %}<div class="text-danger small">{{ form.dni_ruc.errors.0 }}</div>{% endif %}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Dirección</label>
+      {{ form.direccion }}
+      {% if form.direccion.errors %}<div class="text-danger small">{{ form.direccion.errors.0 }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-end gap-2 mt-3">
+    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i> Guardar cambios</button>
+  </div>
+</form>

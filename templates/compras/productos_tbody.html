@@ -1,16 +1,35 @@
 {% for p in productos %}
 <tr>
-  <td>{{ p.sku }}</td>
-  <td>{{ p.nombre }} {% if p.serial %}<span class="badge bg-warning text-dark ms-1">IMEI</span>{% endif %}{% if not p.asociado %} <span class="badge bg-light text-dark ms-1">Not associated</span>{% endif %}</td>
-  <td class="text-end">{{ p.stock }}</td>
-  <td class="text-end">C$ {{ p.costo }}</td>
+  <td class="text-muted small">{{ p.sku }}</td>
+  <td class="fw-medium">
+    {{ p.nombre }}
+    {% if p.serial %}<span class="badge bg-warning text-dark ms-2 rounded-pill">IMEI</span>{% endif %}
+    {% if not p.asociado %}<span class="badge bg-light text-dark ms-2 rounded-pill">No asociado</span>{% endif %}
+  </td>
+  <td>{{ p.marca|default:"-" }}</td>
+  <td>
+    {% if p.categoria %}
+      <span class="badge bg-info text-dark rounded-pill">{{ p.categoria }}</span>
+    {% else %}-{% endif %}
+  </td>
+  <td class="text-end">C$ {{ p.costo|floatformat:2 }}</td>
+  <td class="text-end">C$ {{ p.precio_venta|floatformat:2 }}</td>
   <td class="text-center">
-    <button type="button" class="btn btn-outline-secondary btn-sm"
-            onclick="agregarItemCompra({{ p.id }}, '{{ p.nombre|escapejs }}', {{ p.costo|stringformat:'f' }})">Agregar</button>
+    {% if p.stock <= 5 %}
+      <span class="badge bg-danger rounded-pill">{{ p.stock }}</span>
+    {% else %}
+      <span class="badge bg-success rounded-pill">{{ p.stock }}</span>
+    {% endif %}
+  </td>
+  <td class="text-center">
+    <button type="button" class="btn btn-outline-primary btn-sm"
+            onclick="agregarItemCompra({{ p.id }}, '{{ p.nombre|escapejs }}', {{ p.costo|stringformat:'f' }}, {{ p.precio_venta|stringformat:'f' }})">
+      Agregar
+    </button>
   </td>
 </tr>
 {% empty %}
 <tr>
-  <td colspan="5" class="text-center text-muted">No results</td>
-  </tr>
+  <td colspan="8" class="text-center text-muted">Sin resultados</td>
+</tr>
 {% endfor %}

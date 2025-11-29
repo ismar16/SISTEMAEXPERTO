@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Productos en Riesgo{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Productos en riesgo de quiebre</h2>
+  <form class="d-flex gap-2 mb-2" method="get">
+    <input type="text" name="q" value="{{ f_q }}" class="form-control" placeholder="Buscar producto o SKU" style="max-width: 240px;">
+    <input type="number" name="d" value="{{ f_d }}" class="form-control" placeholder="Días" style="max-width: 120px;">
+    <select name="nivel" class="form-select" style="max-width: 160px;">
+      <option value="">Nivel</option>
+      <option value="alto" {% if f_nivel == 'alto' %}selected{% endif %}>Alto</option>
+      <option value="medio" {% if f_nivel == 'medio' %}selected{% endif %}>Medio</option>
+      <option value="bajo" {% if f_nivel == 'bajo' %}selected{% endif %}>Bajo</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Ver</button>
+  </form>
+ </div>
+
+<div class="alert alert-warning mb-3">Probabilidad de quedarse sin stock dentro de los próximos días seleccionados y el punto donde se recomienda reordenar.</div>
+<div class="mb-3">
+  <span class="badge bg-danger">Alto</span>
+  <span class="badge bg-warning text-dark ms-2">Medio</span>
+  <span class="badge bg-success ms-2">Bajo</span>
+ </div>
+
+<style>
+  .badge { font-size: .85rem; }
+  .table thead th { position: sticky; top: 0; background: #fff; z-index: 5; }
+</style>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th class="text-end">Días</th>
+          <th>Nivel de riesgo</th>
+          <th class="text-end">Probabilidad de quiebre</th>
+          <th class="text-end">Punto de reorden</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.producto }}</td>
+          <td class="text-end">{{ r.horizonte_dias }}</td>
+          <td><span class="badge {{ r.badge_class }}">{{ r.nivel|capfirst }}</span></td>
+          <td class="text-end">{{ r.prob_riesgo|floatformat:2 }}</td>
+          <td class="text-end">{{ r.punto_reorden }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-muted">Sin datos</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+ </div>
+{% endblock %}

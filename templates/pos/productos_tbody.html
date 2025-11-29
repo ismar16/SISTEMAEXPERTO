@@ -1,41 +1,68 @@
 {% for p in productos %}
 <tr>
-    <td class="ps-4">
-        <div class="fw-bold text-dark">{{ p.nombre }}</div>
-        <small class="text-muted">SKU: {{ p.sku }}</small>
+    <td class="ps-3 align-middle">
+        <div class="fw-bold text-dark text-truncate" style="max-width: 130px;" title="{{ p.nombre }}">
+            {{ p.nombre }}
+        </div>
+        <small class="text-muted d-block" style="font-size: 0.75rem;">
+            <i class="bi bi-upc-scan"></i> {{ p.sku }}
+        </small>
     </td>
-    <td class="text-center">
+
+    <td class="text-center align-middle">
         {% if p.disponibles > 0 %}
-            <span class="badge bg-success bg-opacity-10 text-success">{{ p.disponibles }} disp.</span>
+            <span class="badge bg-success bg-opacity-10 text-success border border-success px-2">
+                {{ p.disponibles }}
+            </span>
         {% else %}
-            <span class="badge bg-danger bg-opacity-10 text-danger">Agotado</span>
+            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger px-2">
+                0
+            </span>
         {% endif %}
     </td>
-    <td class="text-end fw-bold">C$ {{ p.precio_venta_sugerido|floatformat:2 }}</td>
-    <td class="text-end pe-4">
+
+    <td class="text-end fw-bold text-primary align-middle text-nowrap">
+        <small>C$</small> {{ p.precio_venta_sugerido|floatformat:0 }}
+    </td>
+
+    <td class="text-end pe-3 align-middle">
         {% if p.disponibles > 0 %}
-            <!-- LLAMADA A LA FUNCIÓN INTELIGENTE DE JS -->
-            <!-- true/false en JS debe ser minuscula, usamos yesno de django para convertir -->
-            <button type="button" 
-                    class="btn btn-sm btn-primary shadow-sm"
-                    onclick="intentarAgregar(
-                        {{ p.id }}, 
-                        '{{ p.nombre|escapejs }}', 
-                        {{ p.precio_venta_sugerido }}, 
-                        {% if p.usa_serial %}true{% else %}false{% endif %},
-                        {{ p.disponibles }}
-                    )">
-                <i class="bi bi-plus-lg"></i> Agregar
-            </button>
+            {% if p.serial_disponible > 0 or p.usa_serial %}
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary rounded-circle shadow-sm p-0 d-inline-flex align-items-center justify-content-center"
+                        style="width: 34px; height: 34px;"
+                        title="Seleccionar IMEI"
+                        onclick="abrirModalSeriales({{ p.id }}, '{{ p.nombre|escapejs }}', {{ p.precio_venta_sugerido }})">
+                    <i class="bi bi-upc-scan fs-6"></i>
+                </button>
+            {% else %}
+                <button type="button" 
+                        class="btn btn-sm btn-outline-primary rounded-circle shadow-sm p-0 d-inline-flex align-items-center justify-content-center"
+                        style="width: 34px; height: 34px;"
+                        title="Agregar"
+                        onclick="intentarAgregar(
+                            {{ p.id }}, 
+                            '{{ p.nombre|escapejs }}', 
+                            {{ p.precio_venta_sugerido }}, 
+                            false,
+                            {{ p.disponibles }}
+                        )">
+                    <i class="bi bi-plus-lg fs-6"></i>
+                </button>
+            {% endif %}
         {% else %}
-            <button class="btn btn-sm btn-secondary" disabled>Sin Stock</button>
+            <button class="btn btn-sm btn-light rounded-circle text-muted p-0 d-inline-flex align-items-center justify-content-center" 
+                    style="width: 34px; height: 34px;" disabled>
+                <i class="bi bi-slash-circle"></i>
+            </button>
         {% endif %}
     </td>
 </tr>
 {% empty %}
 <tr>
-    <td colspan="4" class="text-center py-4 text-muted">
-        No se encontraron productos con esos criterios.
+    <td colspan="4" class="text-center py-5 text-muted">
+        <i class="bi bi-search fs-1 opacity-25 mb-2 d-block"></i>
+        No se encontraron productos.
     </td>
 </tr>
 {% endfor %}

@@ -1,10 +1,8 @@
 from django.shortcuts import redirect
 
-
 class LoginRequiredMiddleware:
     """
     Fuerza autenticación en todo el sitio excepto rutas públicas.
-    Debe ir después de AuthenticationMiddleware.
     """
 
     PUBLIC_PATHS = (
@@ -21,15 +19,15 @@ class LoginRequiredMiddleware:
     def __call__(self, request):
         path = request.path or ''
 
-        # Permitir estáticos/media sin login
+        # 1. Permitir archivos estáticos y media
         if path.startswith('/static/') or path.startswith('/media/'):
             return self.get_response(request)
 
-        # Permitir rutas públicas
+        # 2. Permitir rutas públicas definidas arriba
         if path in self.PUBLIC_PATHS:
             return self.get_response(request)
 
-        # Requiere login para cualquier otra ruta
+        # 3. Si no es pública y no está logueado, mandar al login
         if not request.user.is_authenticated:
             return redirect('usuarios_login')
 

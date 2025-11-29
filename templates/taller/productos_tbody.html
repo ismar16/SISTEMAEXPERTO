@@ -1,20 +1,53 @@
 {% for p in productos %}
 <tr>
-  <td>{{ p.sku }}</td>
-  <td>{{ p.nombre }}</td>
-  <td class="text-end">{{ p.stock }}</td>
-  <td class="text-end">C$ {{ p.costo_adquisicion }}</td>
-  <td class="text-center">
-    {% if read_only %}
-      <button type="button" class="btn btn-outline-secondary btn-sm" disabled>Bloqueado</button>
+  <td class="align-middle ps-3">
+    <div class="fw-bold text-dark">{{ p.nombre }}</div>
+    <div class="small text-muted" style="font-size: 0.8rem;">
+        <i class="bi bi-upc-scan me-1"></i>{{ p.sku }}
+        {% if p.detalle %}
+            <span class="badge bg-light text-dark border ms-1">{{ p.detalle }}</span>
+        {% endif %}
+    </div>
+  </td>
+
+  <td class="text-center align-middle">
+    {% if p.stock > 0 %}
+        <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle">
+            {{ p.stock }} Disp.
+        </span>
     {% else %}
-      <button type="button" class="btn btn-outline-secondary btn-sm"
-              onclick="agregarRepuesto({{ p.id }}, '{{ p.nombre|escapejs }}', {{ p.costo_adquisicion }})">Agregar</button>
+        <span class="badge bg-danger bg-opacity-10 text-danger">Agotado</span>
+    {% endif %}
+  </td>
+
+  <td class="text-end align-middle fw-bold text-primary" style="font-size: 0.95rem;">
+      C$ {{ p.precio|floatformat:2 }}
+  </td>
+
+  <td class="text-center align-middle pe-3" style="width: 120px;">
+    {% if read_only %}
+      <button type="button" class="btn btn-light btn-sm text-muted border" disabled>
+          <i class="bi bi-lock"></i>
+      </button>
+    {% else %}
+        {% if p.stock > 0 %}
+          <button type="button" class="btn btn-outline-primary btn-sm fw-medium shadow-sm"
+                  onclick="agregarRepuesto({{ p.id }}, '{{ p.nombre|escapejs }}', '{{ p.precio|stringformat:'f' }}')">
+              <i class="bi bi-plus-lg me-1"></i>Agregar
+          </button>
+        {% else %}
+          <button type="button" class="btn btn-outline-secondary btn-sm opacity-50" disabled>
+              Sin Stock
+          </button>
+        {% endif %}
     {% endif %}
   </td>
 </tr>
 {% empty %}
 <tr>
-  <td colspan="5" class="text-center text-muted">Sin resultados</td>
+  <td colspan="4" class="text-center py-5 text-muted">
+      <div class="mb-2"><i class="bi bi-search fs-4 opacity-50"></i></div>
+      <em>No se encontraron productos</em>
+  </td>
 </tr>
 {% endfor %}

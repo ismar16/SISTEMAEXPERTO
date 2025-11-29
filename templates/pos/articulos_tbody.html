@@ -16,7 +16,8 @@
                     {{ producto_id }}, 
                     '{{ producto_nombre|escapejs }}', 
                     {{ producto_precio }}, 
-                    '{{ art.imei_1 }}'
+                    '{{ art.imei_1 }}',
+                    '{{ art.color|default:""|escapejs }}'
                 )">
             Seleccionar <i class="bi bi-check"></i>
         </button>

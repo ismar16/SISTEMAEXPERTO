@@ -21,6 +21,27 @@ class PerfilUsuario(models.Model):
     acceso_compras = models.BooleanField(default=True)
     acceso_crm = models.BooleanField(default=True)
     acceso_usuarios = models.BooleanField(default=False)
+    acceso_dashboard = models.BooleanField(default=True)
+    acceso_experto = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.usuario.get_username()} ({self.rol})"
+
+
+class SolicitudCambioPassword(models.Model):
+    class Estado(models.TextChoices):
+        PENDIENTE = 'pendiente', 'Pendiente'
+        ATENDIDO = 'atendido', 'Atendido'
+        RECHAZADO = 'rechazado', 'Rechazado'
+
+    usuario = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
+    username = models.CharField(max_length=150, blank=True)
+    email = models.EmailField(blank=True)
+    mensaje = models.CharField(max_length=255, blank=True)
+    estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
+    fecha_solicitud = models.DateTimeField(auto_now_add=True)
+    atendido_por = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='solicitudes_password_atendidas')
+    fecha_respuesta = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Reset de {self.username or (self.usuario and self.usuario.username) or 'desconocido'} - {self.estado}"

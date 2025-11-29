@@ -1,166 +1,270 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}{% if form.instance.pk %}Editar Orden de Servicio{% else %}Nueva Orden de Servicio{% endif %}{% endblock %}
+{% block title %}
+  {% if form.instance.pk %}Orden #{{ form.instance.pk }}{% else %}Nueva Orden{% endif %}
+{% endblock %}
+
 {% block content %}
-<div class="container-fluid py-2">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+<style>
+    .form-label { font-size: 0.85rem; font-weight: 500; margin-bottom: 0.2rem; color: #555; }
+    .card { border: 1px solid #e9ecef; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+    .card-header { background-color: #fff; border-bottom: 1px solid #f0f0f0; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .input-group-text { background-color: #f8f9fa; color: #6c757d; }
+    .table-compact td, .table-compact th { padding: 0.4rem 0.5rem; font-size: 0.9rem; }
+    .bg-gradient-header { background: linear-gradient(to right, #f8f9fa, #fff); }
+</style>
+
+<div class="container-fluid py-3 bg-light min-vh-100">
+  
   <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="mb-0">{% if form.instance.pk %}Editar Orden de Servicio{% else %}Nueva Orden de Servicio{% endif %}</h2>
-    <a href="{% url 'taller_ordenes' %}" class="btn btn-outline-secondary">Volver al listado</a>
-  </div>
-  {% if read_only %}
-    <div class="alert alert-info">Esta orden está lista para pago o entregada. Edición bloqueada.</div>
-  {% endif %}
-  <form method="post" id="ordenForm">
-    {% csrf_token %}
-
-    <div class="row g-3">
-      <div class="col-md-4">
-        <div class="card">
-          <div class="card-header">Cliente</div>
-          <div class="card-body">
-            {{ form.cliente }}
-            <small class="text-muted d-block mt-2">Seleccione el cliente.</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-8">
-        <div class="card">
-          <div class="card-header">Equipo</div>
-          <div class="card-body">
-            <div class="row g-2">
-              <div class="col-md-4">{{ form.equipo_tipo }}</div>
-              <div class="col-md-4">{{ form.marca }}</div>
-              <div class="col-md-4">{{ form.modelo }}</div>
-              <div class="col-md-4">{{ form.imei_serie }}</div>
-              <div class="col-md-4">{{ form.prioridad }}</div>
-              <div class="col-md-4">{{ form.tecnico }}</div>
-              <div class="col-md-4">{{ form.estado }}</div>
-              <div class="col-md-4">{{ form.fecha_prometida }}</div>
-              <div class="col-md-4">{{ form.passcode }}</div>
-              <div class="col-md-4">{{ form.patron }}</div>
+    <div class="d-flex align-items-center gap-3">
+        <a href="{% url 'taller_ordenes' %}" class="btn btn-outline-secondary btn-sm border-0 bg-white shadow-sm">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <div>
+            <h4 class="fw-bold text-dark mb-0">
+                {% if form.instance.pk %}
+                  Editar Orden <span class="text-primary">#{{ form.instance.pk }}</span>
+                {% else %}
+                  Nueva Orden de Servicio
+                {% endif %}
+            </h4>
+            <div class="d-flex align-items-center gap-2 small text-muted">
+                <span><i class="bi bi-calendar3 me-1"></i> {{ form.instance.fecha_ingreso|default:"Hoy" }}</span>
+                {% if form.instance.pk %}
+                <span class="badge bg-secondary bg-opacity-10 text-secondary border">{{ form.instance.get_estado_display }}</span>
+                {% endif %}
             </div>
-          </div>
         </div>
-      </div>
     </div>
-
-    <div class="row g-3 mt-3">
-      <div class="col-md-6">
-        <div class="card">
-          <div class="card-header">Problema reportado</div>
-          <div class="card-body">{{ form.problema_reportado }}</div>
-        </div>
-      </div>
-      <div class="col-md-6">
-        <div class="card">
-          <div class="card-header">Diagnóstico técnico</div>
-          <div class="card-body">{{ form.diagnostico_tecnico }}</div>
-        </div>
-      </div>
-    </div>
-
-    {% if not read_only %}
-    <div class="row g-3 mt-3">
-      <div class="col-md-6">
-        <div class="card">
-          <div class="card-header d-flex align-items-center justify-content-between">
-            <span>Servicios del Taller</span>
-            <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalServiciosSel">Seleccionar servicios</button>
-          </div>
-          <div class="card-body p-2">
-            <div class="text-muted small">Usa el botón para seleccionar servicios y agregarlos al carrito.</div>
-          </div>
-        </div>
-
-        <div class="card mt-3">
-          <div class="card-header">Carrito de Servicios</div>
-          <div class="card-body p-0">
-            <table class="table table-sm mb-0">
-              <thead>
-                <tr><th>Servicio</th><th class="text-center">Cant.</th><th class="text-end">Precio</th><th class="text-end">Total</th><th></th></tr>
-              </thead>
-              <tbody id="serviciosCartTbody"></tbody>
-              <tfoot>
-                <tr>
-                  <th colspan="3" class="text-end">Total Servicios</th>
-                  <th class="text-end" id="totalServicios">C$ 0.00</th>
-                  <th></th>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-md-6">
-        <div class="card">
-          <div class="card-header d-flex align-items-center justify-content-between">
-            <span>Carrito de Repuestos/Productos</span>
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalProductosSel">Seleccionar productos</button>
-          </div>
-          <div class="card-body p-0">
-            <table class="table table-sm mb-0">
-              <thead>
-                <tr><th>Producto</th><th class="text-center">Cant.</th><th class="text-end">Costo</th><th class="text-end">Total</th><th></th></tr>
-              </thead>
-              <tbody id="repuestosCartTbody"></tbody>
-              <tfoot>
-                <tr>
-                  <th colspan="3" class="text-end">Total Repuestos</th>
-                  <th class="text-end" id="totalRepuestos">C$ 0.00</th>
-                  <th></th>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-    {% else %}
-    <div class="row g-3 mt-3">
-      <div class="col-12">
-        <div class="card border-0 bg-light">
-          <div class="card-body">
-            <span class="text-muted">Edición de repuestos y servicios bloqueada por estado de la orden.</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    {% if read_only %}
+        <span class="badge bg-info text-dark"><i class="bi bi-lock-fill me-1"></i>Modo Lectura</span>
     {% endif %}
+  </div>
 
-    <input type="hidden" name="costo_mano_obra" value="0" />
-    <div class="row g-3 mt-3">
-      <div class="col-md-12">
-        <div class="card">
-          <div class="card-header">Totales</div>
-          <div class="card-body">
-            <div class="d-flex justify-content-end gap-3">
-              <div>Total Servicios: <strong id="totServResumen">C$ 0.00</strong></div>
-              <div>Total Repuestos: <strong id="totRepResumen">C$ 0.00</strong></div>
-              <div>Total Orden: <strong id="totOrdenResumen">C$ 0.00</strong></div>
+  <form method="post" id="ordenForm" class="needs-validation" novalidate>
+    {% csrf_token %}
+    
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                    <span class="fw-bold text-uppercase small text-primary"><i class="bi bi-person-circle me-2"></i>Cliente</span>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">{{ form.cliente }}</div>
+                    <div id="cliente-info-extra" class="alert alert-light border mb-0 py-2 px-3 small text-muted">
+                        <i class="bi bi-info-circle me-1"></i> Seleccione un cliente.
+                    </div>
+                </div>
             </div>
-          </div>
+
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-header bg-transparent">
+                    <span class="fw-bold text-uppercase small text-primary"><i class="bi bi-phone me-2"></i>Equipo y Seguridad</span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-6"><label class="form-label">Tipo</label>{{ form.equipo_tipo }}</div>
+                        <div class="col-6"><label class="form-label">Marca</label>{{ form.marca }}</div>
+                        <div class="col-6"><label class="form-label">Modelo</label>{{ form.modelo }}</div>
+                        <div class="col-6"><label class="form-label">Prioridad</label>{{ form.prioridad }}</div>
+                        <div class="col-12">
+                            <label class="form-label">IMEI / Serie</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+                                {{ form.imei_serie }}
+                            </div>
+                        </div>
+                        <div class="col-12"><label class="form-label">Estado Físico</label>{{ form.estado }}</div>
+                    </div>
+                    <hr class="my-3 border-light">
+                    <h6 class="small fw-bold text-muted text-uppercase mb-2"><i class="bi bi-shield-lock me-1"></i> Acceso / Patrón</h6>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <div class="input-group input-group-sm"><span class="input-group-text"><i class="bi bi-123"></i></span>{{ form.passcode }}</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="input-group input-group-sm"><span class="input-group-text"><i class="bi bi-grid-3x3"></i></span>{{ form.patron }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
+
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="row g-3">
+                         <div class="col-md-6"><label class="form-label text-danger"><i class="bi bi-exclamation-circle me-1"></i>Problema Reportado</label>{{ form.problema_reportado }}</div>
+                        <div class="col-md-6"><label class="form-label text-success"><i class="bi bi-clipboard-check me-1"></i>Diagnóstico Técnico</label>{{ form.diagnostico_tecnico }}</div>
+                        <div class="col-md-4"><label class="form-label">Técnico</label>{{ form.tecnico }}</div>
+                        <div class="col-md-4"><label class="form-label">Fecha Prometida</label>{{ form.fecha_prometida }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm mb-3">
+                 <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-2">
+                    <span class="fw-bold text-uppercase small text-primary"><i class="bi bi-receipt me-2"></i>Detalle de Costos</span>
+                    {% if not read_only %}
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalServiciosSel">
+                            <i class="bi bi-plus-lg me-1"></i>Servicio
+                        </button>
+                        <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalProductosSel">
+                            <i class="bi bi-plus-lg me-1"></i>Repuesto
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="card-body p-0">
+                    <div class="row g-0">
+                        <div class="col-md-12 border-bottom">
+                            <div class="p-2 bg-light small fw-bold text-muted">MANO DE OBRA (Precio Manual)</div>
+                            <div class="table-responsive">
+                                <table class="table table-hover table-compact mb-0 align-middle">
+                                    <tbody id="serviciosCartTbody"></tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-end p-2 bg-white">
+                                <small class="me-2 text-muted">Subtotal Servicios:</small>
+                                <strong class="text-dark" id="totalServicios">C$ 0.00</strong>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-12">
+                            <div class="p-2 bg-light small fw-bold text-muted">REPUESTOS / INSUMOS (Precio Fijo)</div>
+                            <div class="table-responsive">
+                                <table class="table table-hover table-compact mb-0 align-middle">
+                                    <tbody id="repuestosCartTbody"></tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-end p-2 bg-white">
+                                <small class="me-2 text-muted">Subtotal Repuestos:</small>
+                                <strong class="text-dark" id="totalRepuestos">C$ 0.00</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm bg-primary bg-opacity-10">
+                <div class="card-body p-3">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                             <div class="text-muted small lh-1"><i class="bi bi-info-circle me-1"></i> Verifique los detalles antes de guardar.</div>
+                        </div>
+                        <div class="col-md-6 text-end">
+                             <div class="d-flex justify-content-end align-items-baseline gap-2">
+                                <span class="fs-5 fw-bold text-dark">TOTAL A PAGAR:</span>
+                                <span class="fs-3 fw-bold text-primary" id="totOrdenResumen">C$ 0.00</span>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-top-0 p-2 d-flex justify-content-end gap-2">
+                    <a href="{% url 'taller_ordenes' %}" class="btn btn-link text-secondary text-decoration-none">Cancelar</a>
+                    {% if not read_only %}
+                    <button type="submit" class="btn btn-primary px-4 fw-bold shadow-sm"><i class="bi bi-save me-2"></i>Guardar Cambios</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
     </div>
 
     <input type="hidden" name="items_json" id="items_json" />
     <input type="hidden" name="servicios_json" id="servicios_json" />
-
-    <div class="mt-3">
-      {% if not read_only %}
-        <button type="submit" class="btn btn-primary">Guardar Orden</button>
-      {% endif %}
-      <a href="{% url 'taller_ordenes' %}" class="btn btn-secondary">Cancelar</a>
-    </div>
+    <input type="hidden" name="cart_submit" id="cart_submit" value="0" />
   </form>
 </div>
 
+<div class="modal fade" id="modalServiciosSel" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content border-0">
+      <div class="modal-header bg-primary text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="bi bi-tools me-2"></i>Catálogo de Servicios</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body bg-light p-3">
+        <div class="input-group mb-3 shadow-sm">
+          <span class="input-group-text bg-white border-end-0 ps-3"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" id="svcModalQ" class="form-control border-start-0" placeholder="Buscar servicio..." autocomplete="off" />
+          <button type="button" class="btn btn-primary px-4" id="svcModalSearchBtn">Buscar</button>
+        </div>
+        
+        <div class="card border-0 shadow-sm overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light border-bottom">
+                        <tr>
+                            <th class="ps-3 py-2 text-muted small text-uppercase">Servicio / Descripción</th>
+                            <th class="text-center py-2 text-muted small text-uppercase" style="width: 120px;">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="svcCatalogTbody" 
+                           hx-get="{% url 'taller_buscar_servicios_catalogo' %}" 
+                           hx-trigger="load" 
+                           hx-target="#svcCatalogTbody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+      </div>
+      <div class="modal-footer py-1 bg-light border-top-0">
+        <button type="button" class="btn btn-link text-secondary text-decoration-none btn-sm" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalProductosSel" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content border-0">
+      <div class="modal-header bg-success text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="bi bi-box-seam me-2"></i>Catálogo de Repuestos</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body bg-light p-3">
+        <div class="input-group mb-3 shadow-sm">
+           <span class="input-group-text bg-white border-end-0 ps-3"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" id="prodModalQ" class="form-control border-start-0" placeholder="Escribe nombre, código o marca..." autocomplete="off" />
+          <button type="button" class="btn btn-success px-4" id="prodModalSearchBtn">Buscar</button>
+        </div>
+
+         <div class="card border-0 shadow-sm overflow-hidden">
+             <div class="table-responsive">
+                 <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light border-bottom">
+                        <tr>
+                            <th class="ps-3 py-2 text-muted small text-uppercase">Producto / SKU</th>
+                            <th class="text-center py-2 text-muted small text-uppercase">Stock</th>
+                            <th class="text-end py-2 text-muted small text-uppercase">Precio</th>
+                            <th class="text-center py-2 text-muted small text-uppercase" style="width: 120px;">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="prodCatalogTbody" 
+                           hx-get="{% url 'taller_buscar_productos' %}" 
+                           hx-trigger="load" 
+                           hx-target="#prodCatalogTbody">
+                    </tbody>
+                 </table>
+             </div>
+        </div>
+      </div>
+      <div class="modal-footer py-1 bg-light border-top-0">
+        <button type="button" class="btn btn-link text-secondary text-decoration-none btn-sm" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
-  // JS identical al original: carritos, totalización, eventos
   const serviciosCart = [];
   const repuestosCart = [];
+  
   {% if not read_only and servicios_existentes_json %}
   try { const inicialServicios = JSON.parse('{{ servicios_existentes_json|escapejs }}'); inicialServicios.forEach(s => serviciosCart.push(s)); renderServicios(); } catch (e) {}
   {% endif %}
@@ -168,85 +272,157 @@
   try { const inicialRepuestos = JSON.parse('{{ items_existentes_json|escapejs }}'); inicialRepuestos.forEach(r => repuestosCart.push(r)); renderRepuestos(); } catch (e) {}
   {% endif %}
 
-  function agregarServicio(id, nombre, precio) { const idx = serviciosCart.findIndex(s => s.servicio_id === id); if (idx >= 0) { serviciosCart[idx].cantidad += 1; } else { serviciosCart.push({ servicio_id: id, nombre, cantidad: 1, precio: parseFloat(precio || 0) }); } renderServicios(); }
-  function eliminarServicio(id) { const idx = serviciosCart.findIndex(s => s.servicio_id === id); if (idx >= 0) serviciosCart.splice(idx, 1); renderServicios(); }
-  function renderServicios() { const tbody = document.getElementById('serviciosCartTbody'); tbody.innerHTML=''; let total=0; serviciosCart.forEach(s=>{ const t=s.cantidad*s.precio; total+=t; const tr=document.createElement('tr'); tr.innerHTML=`<td>${s.nombre}</td><td class="text-center"><input type="number" min="1" class="form-control form-control-sm" value="${s.cantidad}" onchange="s.cantidad=parseInt(this.value||1); renderServicios();" /></td><td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end" value="${s.precio}" onchange="s.precio=parseFloat(this.value||0); renderServicios();" /></td><td class="text-end">C$ ${t.toFixed(2)}</td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="eliminarServicio(${s.servicio_id})">Quitar</button></td>`; tbody.appendChild(tr); }); document.getElementById('totalServicios').textContent=`C$ ${total.toFixed(2)}`; document.getElementById('totServResumen').textContent=`C$ ${total.toFixed(2)}`; actualizarTotalesOrden(); }
+  // --- SERVICIOS (Precio Manual) ---
+  function agregarServicio(id, nombre, precio) { 
+      const idx = serviciosCart.findIndex(s => s.servicio_id === id); 
+      // Si el precio es 0, quizás queramos dejarlo en 0 para que el usuario lo edite
+      if (idx >= 0) { 
+          serviciosCart[idx].cantidad += 1; 
+      } else { 
+          serviciosCart.push({ servicio_id: id, nombre, cantidad: 1, precio: parseFloat(precio || 0) }); 
+      } 
+      renderServicios(); 
+  }
+  function eliminarServicio(id) { 
+      const idx = serviciosCart.findIndex(s => s.servicio_id === id); 
+      if (idx >= 0) serviciosCart.splice(idx, 1); 
+      renderServicios(); 
+  }
+  
+  function renderServicios(){
+    const tbody = document.getElementById('serviciosCartTbody');
+    tbody.innerHTML = '';
+    let total = 0;
+    
+    if(serviciosCart.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3 small fst-italic">Agregue mano de obra desde el catálogo</td></tr>';
+    }
+    
+    serviciosCart.forEach((s, i) => {
+      const t = (parseFloat(s.cantidad||0) * parseFloat(s.precio||0));
+      total += t;
+      const tr = document.createElement('tr');
+      
+      // INPUT DE PRECIO SIN 'readonly' (MANUAL)
+      tr.innerHTML = `
+        <td class="ps-3 fw-500 text-primary">${s.nombre}</td>
+        <td class="text-center" style="width:80px">
+          <input type="number" min="1" class="form-control form-control-sm text-center bg-light" value="${s.cantidad}" data-idx="${i}" data-type="qty">
+        </td>
+        <td class="text-end" style="width:140px">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-transparent border-0 px-1 text-muted">C$</span>
+            <input type="number" step="0.01" class="form-control form-control-sm text-end fw-bold" 
+                   value="${s.precio}" data-idx="${i}" data-type="price" placeholder="0.00">
+          </div>
+        </td>
+        <td class="text-end fw-bold text-dark" style="width:100px">C$ ${t.toFixed(2)}</td>
+        <td class="text-center" style="width:40px">
+          <button class="btn btn-sm btn-link text-danger p-0 opacity-50 hover-opacity-100" onclick="eliminarServicio(${s.servicio_id})"><i class="bi bi-x-lg"></i></button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+    
+    // Listeners para actualizar el total al escribir precio
+    tbody.querySelectorAll('input[data-idx]').forEach(inp => {
+      inp.addEventListener('input', function(){
+        const idx = parseInt(this.getAttribute('data-idx'));
+        const tp = this.getAttribute('data-type');
+        if (tp === 'qty') serviciosCart[idx].cantidad = parseInt(this.value||1);
+        else serviciosCart[idx].precio = parseFloat(this.value||0);
+        
+        // Solo recalculamos visualmente, no renderizamos todo para no perder foco
+        const fila = this.closest('tr');
+        const cant = serviciosCart[idx].cantidad;
+        const prec = serviciosCart[idx].precio;
+        fila.querySelector('td:nth-last-child(2)').textContent = `C$ ${(cant*prec).toFixed(2)}`;
+        
+        // Recalcular total general
+        let nuevoTotal = 0;
+        serviciosCart.forEach(sc => nuevoTotal += (sc.cantidad * sc.precio));
+        document.getElementById('totalServicios').textContent = `C$ ${nuevoTotal.toFixed(2)}`;
+        actualizarTotalesOrden();
+      });
+    });
+    
+    document.getElementById('totalServicios').textContent = `C$ ${total.toFixed(2)}`;
+    actualizarTotalesOrden();
+  }
 
-  function agregarRepuesto(id, nombre, costo) { const idx = repuestosCart.findIndex(r => r.producto_id === id); if (idx >= 0) { repuestosCart[idx].cantidad += 1; } else { repuestosCart.push({ producto_id: id, nombre, cantidad: 1, costo: parseFloat(costo || 0) }); } renderRepuestos(); }
-  function eliminarRepuesto(id) { const idx = repuestosCart.findIndex(r => r.producto_id === id); if (idx >= 0) repuestosCart.splice(idx, 1); renderRepuestos(); }
-  function renderRepuestos() { const tbody = document.getElementById('repuestosCartTbody'); tbody.innerHTML=''; let total=0; repuestosCart.forEach(r=>{ const t=r.cantidad*r.costo; total+=t; const tr=document.createElement('tr'); tr.innerHTML=`<td>${r.nombre}</td><td class="text-center"><input type="number" min="1" class="form-control form-control-sm" value="${r.cantidad}" onchange="r.cantidad=parseInt(this.value||1); renderRepuestos();" /></td><td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end" value="${r.costo}" onchange="r.costo=parseFloat(this.value||0); renderRepuestos();" /></td><td class="text-end">C$ ${t.toFixed(2)}</td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="eliminarRepuesto(${r.producto_id})">Quitar</button></td>`; tbody.appendChild(tr); }); document.getElementById('totalRepuestos').textContent=`C$ ${total.toFixed(2)}`; document.getElementById('totRepResumen').textContent=`C$ ${total.toFixed(2)}`; actualizarTotalesOrden(); }
+  // --- REPUESTOS (Precio Fijo) ---
+  function agregarRepuesto(id, nombre, costo) { 
+      const idx = repuestosCart.findIndex(r => r.producto_id === id); 
+      if (idx >= 0) { repuestosCart[idx].cantidad += 1; } 
+      else { repuestosCart.push({ producto_id: id, nombre, cantidad: 1, costo: parseFloat(costo || 0) }); } 
+      renderRepuestos(); 
+  }
+  function eliminarRepuesto(id) { 
+      const idx = repuestosCart.findIndex(r => r.producto_id === id); 
+      if (idx >= 0) repuestosCart.splice(idx, 1); 
+      renderRepuestos(); 
+  }
+  
+  function renderRepuestos(){
+    const tbody = document.getElementById('repuestosCartTbody');
+    tbody.innerHTML = '';
+    let total = 0;
+    
+    if(repuestosCart.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3 small fst-italic">No hay repuestos agregados</td></tr>';
+    }
 
-  document.getElementById('buscarProducto').addEventListener('input', function(){ const q=this.value.toLowerCase(); const rows=document.querySelectorAll('#tablaProductos tbody tr'); rows.forEach(tr=>{ const text=tr.children[1].textContent.toLowerCase()+' '+tr.children[0].textContent.toLowerCase(); tr.style.display=text.includes(q)?'':'none'; }); });
-  function actualizarTotalesOrden(){ const totServ=serviciosCart.reduce((acc,s)=>acc+s.cantidad*s.precio,0); const totRep=repuestosCart.reduce((acc,r)=>acc+r.cantidad*r.costo,0); document.getElementById('totOrdenResumen').textContent=`C$ ${(totServ+totRep).toFixed(2)}`; }
-  document.getElementById('ordenForm').addEventListener('submit', function(){ document.getElementById('items_json').value=JSON.stringify(repuestosCart); document.getElementById('servicios_json').value=JSON.stringify(serviciosCart); });
-</script>
+    repuestosCart.forEach((r, i) => {
+      const t = (parseFloat(r.cantidad||0) * parseFloat(r.costo||0));
+      total += t;
+      const tr = document.createElement('tr');
+      
+      // INPUT DE PRECIO CON 'readonly' (FIJO)
+      tr.innerHTML = `
+        <td class="ps-3 fw-500">${r.nombre}</td>
+        <td class="text-center" style="width:80px">
+          <input type="number" min="1" class="form-control form-control-sm text-center bg-light" value="${r.cantidad}" data-idx="${i}" data-type="qty">
+        </td>
+        <td class="text-end" style="width:140px">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-transparent border-0 px-1 text-muted">C$</span>
+            <input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-bold text-muted" 
+                   value="${r.costo}" data-idx="${i}" data-type="cost" readonly title="Precio fijo de catálogo">
+          </div>
+        </td>
+        <td class="text-end fw-bold text-dark" style="width:100px">C$ ${t.toFixed(2)}</td>
+        <td class="text-center" style="width:40px">
+          <button class="btn btn-sm btn-link text-danger p-0 opacity-50 hover-opacity-100" onclick="eliminarRepuesto(${r.producto_id})"><i class="bi bi-x-lg"></i></button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
 
-<!-- Modal: Select services -->
-<div class="modal fade" id="modalServiciosSel" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Seleccionar servicios</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <div class="mb-2 d-flex gap-2">
-          <input type="text" id="svcModalQ" class="form-control form-control-sm" placeholder="Buscar servicio" />
-          <button type="button" class="btn btn-outline-primary btn-sm" id="svcModalSearchBtn">Buscar</button>
-        </div>
-        <div class="table-responsive">
-          <table class="table table-sm align-middle">
-            <thead><tr><th></th><th>Servicio</th><th class="text-end">Precio</th></tr></thead>
-            <tbody id="svcCatalogTbody"
-                   hx-get="{% url 'taller_buscar_servicios_catalogo' %}?modal=1"
-                   hx-trigger="load"
-                   hx-target="#svcCatalogTbody">
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-        <button type="button" class="btn btn-primary" id="svcAddSelectedBtn">Agregar seleccionados</button>
-      </div>
-    </div>
-  </div>
- </div>
+    tbody.querySelectorAll('input[data-idx]').forEach(inp => {
+      inp.addEventListener('input', function(){
+        const idx = parseInt(this.getAttribute('data-idx'));
+        const tp = this.getAttribute('data-type');
+        if (tp === 'qty') repuestosCart[idx].cantidad = parseInt(this.value||1);
+        // El costo no se actualiza porque es readonly, pero por si acaso
+        renderRepuestos();
+      });
+    });
+    document.getElementById('totalRepuestos').textContent = `C$ ${total.toFixed(2)}`;
+    actualizarTotalesOrden();
+  }
 
-<!-- Modal: Select products -->
-<div class="modal fade" id="modalProductosSel" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Seleccionar productos</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <div class="mb-2 d-flex gap-2">
-          <input type="text" id="prodModalQ" class="form-control form-control-sm" placeholder="Buscar producto" />
-          <button type="button" class="btn btn-outline-secondary btn-sm" id="prodModalSearchBtn">Buscar</button>
-        </div>
-        <div class="table-responsive">
-          <table class="table table-sm align-middle">
-            <thead><tr><th></th><th>SKU</th><th>Producto</th><th class="text-end">Stock</th><th class="text-end">Costo</th></tr></thead>
-            <tbody id="prodCatalogTbody"
-                   hx-get="{% url 'taller_buscar_productos' %}?modal=1"
-                   hx-trigger="load"
-                   hx-target="#prodCatalogTbody">
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-        <button type="button" class="btn btn-primary" id="prodAddSelectedBtn">Agregar seleccionados</button>
-      </div>
-    </div>
-  </div>
- </div>
+  function actualizarTotalesOrden(){ 
+      const totServ=serviciosCart.reduce((acc,s)=>acc+s.cantidad*s.precio,0); 
+      const totRep=repuestosCart.reduce((acc,r)=>acc+r.cantidad*r.costo,0); 
+      document.getElementById('totOrdenResumen').textContent=`C$ ${(totServ+totRep).toFixed(2)}`; 
+  }
+  
+  document.getElementById('ordenForm').addEventListener('submit', function(){
+    document.getElementById('items_json').value = JSON.stringify(repuestosCart);
+    document.getElementById('servicios_json').value = JSON.stringify(serviciosCart);
+    const flag = document.getElementById('cart_submit');
+    if (flag) flag.value = '1';
+  });
 
-<script>
-  // Modal searches
+  // Búsqueda manual
   document.getElementById('svcModalSearchBtn')?.addEventListener('click', function(){
     const q = document.getElementById('svcModalQ').value.trim();
     const el = document.getElementById('svcCatalogTbody');
@@ -255,6 +431,7 @@
     el.setAttribute('hx-get', url.toString());
     if (window.htmx && htmx.ajax) htmx.ajax('GET', url.toString(), { target: el, swap: 'innerHTML' });
   });
+  
   document.getElementById('prodModalSearchBtn')?.addEventListener('click', function(){
     const q = document.getElementById('prodModalQ').value.trim();
     const el = document.getElementById('prodCatalogTbody');
@@ -262,28 +439,6 @@
     if (q) url.searchParams.set('nombre', q); else url.searchParams.delete('nombre');
     el.setAttribute('hx-get', url.toString());
     if (window.htmx && htmx.ajax) htmx.ajax('GET', url.toString(), { target: el, swap: 'innerHTML' });
-  });
-
-  // Add selected
-  document.getElementById('svcAddSelectedBtn')?.addEventListener('click', function(){
-    document.querySelectorAll('#svcCatalogTbody input[type="checkbox"][data-id]:checked').forEach(ch => {
-      const id = parseInt(ch.getAttribute('data-id'));
-      const name = ch.getAttribute('data-name');
-      const price = parseFloat(ch.getAttribute('data-price'));
-      agregarServicio(id, name, price);
-    });
-    const modalEl = document.getElementById('modalServiciosSel');
-    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
-  });
-  document.getElementById('prodAddSelectedBtn')?.addEventListener('click', function(){
-    document.querySelectorAll('#prodCatalogTbody input[type="checkbox"][data-id]:checked').forEach(ch => {
-      const id = parseInt(ch.getAttribute('data-id'));
-      const name = ch.getAttribute('data-name');
-      const cost = parseFloat(ch.getAttribute('data-cost'));
-      agregarRepuesto(id, name, cost);
-    });
-    const modalEl = document.getElementById('modalProductosSel');
-    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
   });
 </script>
 {% endblock %}

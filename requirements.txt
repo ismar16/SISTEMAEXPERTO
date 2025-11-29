@@ -8,3 +8,7 @@ sqlparse==0.5.3
 tzdata==2025.2
 experta==1.9.4
 frozendict==2.4.0
+fastapi==0.115.5
+uvicorn==0.30.6
+requests==2.32.3
+torch

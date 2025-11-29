@@ -1,31 +1,48 @@
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
-from .models import VentaItem
-from inventario.models import KardexMovimiento
-from inventario.models import Producto
+from django.db.models import F
+from django.utils import timezone
+from decimal import Decimal
+from .models import MovimientoCaja, CajaSaldo, Caja
 
 
-@receiver(post_save, sender=VentaItem)
-def actualizar_stock_y_kardex_venta(sender, instance: VentaItem, created, **kwargs):
+@receiver(post_save, sender=Caja)
+def crear_saldo_caja(sender, instance: Caja, created, **kwargs):
+    if created:
+        CajaSaldo.objects.get_or_create(caja=instance, defaults={
+            'saldo_actual': Decimal('0'),
+            'ultima_actualizacion': timezone.now(),
+        })
+
+
+def _ajustar_saldo_por_mov(mov: MovimientoCaja, signo: int):
+    try:
+        caja = mov.sesion_caja.caja
+        if not caja:
+            return
+        CajaSaldo.objects.update_or_create(
+            caja=caja,
+            defaults={'ultima_actualizacion': timezone.now()},
+        )
+        delta = mov.monto if signo > 0 else -mov.monto
+        CajaSaldo.objects.filter(caja=caja).update(
+            saldo_actual=F('saldo_actual') + delta,
+            ultima_actualizacion=timezone.now(),
+        )
+    except Exception:
+        pass
+
+
+@receiver(post_save, sender=MovimientoCaja)
+def actualizar_saldo_por_movimiento(sender, instance: MovimientoCaja, created, **kwargs):
     if not created:
         return
+    signo = 1 if instance.tipo == 'ingreso' else -1
+    _ajustar_saldo_por_mov(instance, signo)
 
-    # La salida de inventario se gestiona marcando Artículos como VENDIDO en la vista de POS.
-    # Aquí solo registramos movimiento de Kardex para la trazabilidad.
-    if instance.tipo == VentaItem.Tipo.PRODUCTO and instance.producto:
-        ultimo = KardexMovimiento.objects.filter(producto=instance.producto).order_by('-fecha', '-id').first()
-        prev_saldo = int(getattr(ultimo, 'saldo_cantidad_resultante', 0) or 0)
-        prev_cpp = float(getattr(ultimo, 'costo_promedio_resultante', 0) or 0)
-        nuevo_saldo = max(prev_saldo - int(instance.cantidad or 0), 0)
-        KardexMovimiento.objects.create(
-            producto=instance.producto,
-            tipo=KardexMovimiento.Tipo.SALIDA_VENTA,
-            cantidad=instance.cantidad,
-            costo_unitario=0,
-            costo_total=0,
-            referencia_modelo='VentaItem',
-            referencia_id=instance.id,
-            notas='Salida por venta en POS',
-            saldo_cantidad_resultante=nuevo_saldo,
-            costo_promedio_resultante=prev_cpp,
-        )
+
+@receiver(post_delete, sender=MovimientoCaja)
+def revertir_saldo_por_borrado(sender, instance: MovimientoCaja, **kwargs):
+    signo = -1 if instance.tipo == 'ingreso' else 1
+    _ajustar_saldo_por_mov(instance, signo)
+

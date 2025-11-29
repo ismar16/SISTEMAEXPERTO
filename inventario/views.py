@@ -1,5 +1,5 @@
 import logging
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from django.urls import reverse_lazy
@@ -22,14 +22,82 @@ logger = logging.getLogger(__name__)
 def home(request):
     """Página principal del módulo Inventario"""
     from .models import Categoria
+    from predicciones.models import RiesgoStockout, RecomendacionCompra
+    # Subqueries para proveedor principal y costo promedio actual
+    principal_nombre_sq = Subquery(
+        ProductoProveedor.objects
+        .filter(producto_id=OuterRef('pk'))
+        .order_by('-es_proveedor_principal', 'id')
+        .values('proveedor__nombre')[:1]
+    )
+    principal_costo_sq = Subquery(
+        ProductoProveedor.objects
+        .filter(producto_id=OuterRef('pk'))
+        .order_by('-es_proveedor_principal', 'id')
+        .values('precio_compra')[:1]
+    )
+    ultimo_cpp_sq = Subquery(
+        KardexMovimiento.objects
+        .filter(producto_id=OuterRef('pk'))
+        .order_by('-fecha', '-id')
+        .values('costo_promedio_resultante')[:1]
+    )
+
+    productos_qs = (
+        Producto.objects.select_related('categoria')
+        .annotate(
+            stock_disponible_count=Count('articulos', filter=Q(articulos__estado='disponible')),
+            proveedor_principal_nombre=principal_nombre_sq,
+            costo_compra_principal=principal_costo_sq,
+            costo_promedio_actual=ultimo_cpp_sq,
+        )
+        .order_by('nombre')[:50]
+    )
+
     context = {
         'productos_total': Producto.objects.count(),
         'stock_bajo': Producto.objects.annotate(stock_disponible=Count('articulos', filter=Q(articulos__estado='disponible'))).filter(stock_disponible__lte=5).count(),
         'movimientos_recientes': KardexMovimiento.objects.select_related('producto')[:10],
-        # Datos para la sección de productos con stock anotado para evitar N+1
-        'productos': Producto.objects.select_related('categoria').annotate(stock_disponible_count=Count('articulos', filter=Q(articulos__estado='disponible'))).order_by('nombre')[:50],
+        'productos': productos_qs,
         'categorias': Categoria.objects.all(),
     }
+    try:
+        riesgos = (
+            RiesgoStockout.objects
+            .select_related('producto')
+            .filter(horizonte_dias__in=[7, 30])
+            .order_by('-prob_riesgo')[:10]
+        )
+        context['riesgo_stockout_top'] = [
+            {
+                'producto_id': r.producto_id,
+                'nombre': getattr(r.producto, 'nombre', ''),
+                'prob_riesgo': float(getattr(r, 'prob_riesgo', 0) or 0),
+                'punto_reorden': int(getattr(r, 'punto_reorden', 0) or 0),
+                'horizonte': int(getattr(r, 'horizonte_dias', 0) or 0),
+            }
+            for r in riesgos
+        ]
+    except Exception:
+        context['riesgo_stockout_top'] = []
+    try:
+        recom = (
+            RecomendacionCompra.objects
+            .select_related('producto')
+            .filter(horizonte__in=['semana', 'mes'])
+            .order_by('-cantidad_sugerida')[:10]
+        )
+        context['reorden_sugerencias'] = [
+            {
+                'producto_id': rc.producto_id,
+                'nombre': getattr(rc.producto, 'nombre', ''),
+                'cantidad': int(getattr(rc, 'cantidad_sugerida', 0) or 0),
+                'horizonte': getattr(rc, 'horizonte', ''),
+            }
+            for rc in recom
+        ]
+    except Exception:
+        context['reorden_sugerencias'] = []
     return render(request, 'inventario/home.html', context)
 
 
@@ -67,17 +135,30 @@ class ProductoCreateView(CreateView):
     success_url = reverse_lazy('inventario_productos')
 
     @staticmethod
-    def _generar_sku():
-        """Genera un SKU único sin intervención del usuario."""
-        base = time.strftime('%Y%m%d')
-        for _ in range(5):
-            suf = f"{random.randint(1000,9999)}"
-            candidate = f"SKU-{base}-{suf}"
+    def _generar_codigo():
+        """Genera un código de 4 dígitos único, secuencial empezando en 0001."""
+        try:
+            existentes = Producto.objects.values_list('sku', flat=True)
+        except Exception:
+            existentes = []
+        max_code = 0
+        for s in existentes:
+            sstr = str(s or '').strip()
+            if len(sstr) == 4 and sstr.isdigit():
+                try:
+                    max_code = max(max_code, int(sstr))
+                except Exception:
+                    pass
+        inicio = (max_code + 1) if max_code >= 0 else 1
+        for n in range(inicio, 10000):
+            candidate = f"{n:04d}"
             if not Producto.objects.filter(sku=candidate).exists():
                 return candidate
-        # Fallback con timestamp
-        candidate = f"SKU-{int(time.time())}-{random.randint(1000,9999)}"
-        return candidate
+        for n in range(1, 10000):
+            candidate = f"{n:04d}"
+            if not Producto.objects.filter(sku=candidate).exists():
+                return candidate
+        return f"{int(time.time()) % 10000:04d}"
 
     def get_formset_class(self):
         return inlineformset_factory(
@@ -99,7 +180,7 @@ class ProductoCreateView(CreateView):
         if 'form' in ctx and hasattr(ctx['form'], 'fields'):
             try:
                 if not ctx['form'].initial.get('sku'):
-                    ctx['form'].initial['sku'] = self._generar_sku()
+                    ctx['form'].initial['sku'] = self._generar_codigo()
                 if not ctx['form'].initial.get('precio_venta_sugerido'):
                     pv = getattr(getattr(ctx.get('form'), 'instance', None), 'precio_venta_sugerido', 0) or 0
                     ctx['form'].initial['precio_venta_sugerido'] = pv
@@ -122,6 +203,7 @@ class ProductoCreateView(CreateView):
 
     def form_valid(self, form):
         with transaction.atomic():
+            form.instance.sku = self._generar_codigo()
             self.object = form.save()
             proveedor_id = (self.request.POST.get('proveedor_principal') or '').strip()
             if not proveedor_id or not proveedor_id.isdigit():
@@ -247,60 +329,43 @@ class ProductoDeleteView(DeleteView):
 
 def _filtrar_productos(params):
     q = Q()
-    if sku := params.get('sku'):
-        q &= Q(sku__icontains=sku)
-    if nombre := params.get('nombre'):
-        q &= Q(nombre__icontains=nombre)
-    if marca := params.get('marca'):
-        q &= Q(marca__icontains=marca)
-    if modelo := params.get('modelo'):
-        q &= Q(modelo__icontains=modelo)
-    # Revertido: sin búsqueda por IMEI/serie ni condición desde productos
-    if categoria := params.get('categoria'):
-        q &= Q(categoria_id=categoria)
-    # Filtro por proveedor principal o asociado
-    prov = (params.get('proveedor') or '').strip()
-    if prov and str(prov).isdigit():
-        q &= Q(productoproveedor__proveedor_id=int(prov))
-    # Rango de precio sugerido
-    try:
-        precio_min = params.get('precio_min')
-        if precio_min:
-            q &= Q(precio_venta_sugerido__gte=float(precio_min))
-    except ValueError:
-        pass
-    try:
-        precio_max = params.get('precio_max')
-        if precio_max:
-            q &= Q(precio_venta_sugerido__lte=float(precio_max))
-    except ValueError:
-        pass
+    texto = (params.get('q') or '').strip()
+    if texto:
+        q &= (
+            Q(sku__icontains=texto) |
+            Q(nombre__icontains=texto) |
+            Q(marca__icontains=texto) |
+            Q(modelo__icontains=texto)
+        )
+
     qs = Producto.objects.filter(q)
-    # Anotar stock disponible con alias original
+
     principal_nombre_sq = Subquery(
         ProductoProveedor.objects
         .filter(producto_id=OuterRef('pk'))
         .order_by('-es_proveedor_principal', 'id')
         .values('proveedor__nombre')[:1]
     )
+    principal_costo_sq = Subquery(
+        ProductoProveedor.objects
+        .filter(producto_id=OuterRef('pk'))
+        .order_by('-es_proveedor_principal', 'id')
+        .values('precio_compra')[:1]
+    )
+    ultimo_cpp_sq = Subquery(
+        KardexMovimiento.objects
+        .filter(producto_id=OuterRef('pk'))
+        .order_by('-fecha', '-id')
+        .values('costo_promedio_resultante')[:1]
+    )
+
     qs = qs.annotate(
         stock_disponible_count=Count('articulos', filter=Q(articulos__estado='disponible')),
         proveedor_principal_nombre=principal_nombre_sq,
+        costo_compra_principal=principal_costo_sq,
+        costo_promedio_actual=ultimo_cpp_sq,
     )
-    # Sin filtros por IMEI/serie ni condición en esta vista
-    # Filtros por stock mínimo/máximo (opcionales)
-    try:
-        stock_min = params.get('stock_min')
-        if stock_min:
-            qs = qs.filter(stock_disponible_count__gte=int(stock_min))
-    except ValueError:
-        pass
-    try:
-        stock_max = params.get('stock_max')
-        if stock_max:
-            qs = qs.filter(stock_disponible_count__lte=int(stock_max))
-    except ValueError:
-        pass
+
     return qs.select_related('categoria').order_by('nombre')
 
 
@@ -324,6 +389,28 @@ def buscar_productos(request):
     return render(request, 'inventario/productos_tbody.html', {
         'productos': productos,
         'readonly': readonly_flag,
+    })
+
+@login_required
+def producto_detalle(request, pk: int):
+    producto = Producto.objects.select_related('categoria').filter(pk=pk).first()
+    if not producto:
+        from django.shortcuts import redirect
+        messages.error(request, 'Producto no encontrado')
+        return redirect('inventario_productos')
+    articulos = ArticuloInventario.objects.filter(producto_id=pk).order_by('-estado', 'color', 'imei_1')[:500]
+    # Resumen por color y estado
+    resumen_color = (
+        ArticuloInventario.objects
+        .filter(producto_id=pk)
+        .values('color')
+        .annotate(total=Count('id'), disponibles=Count('id', filter=Q(estado=ArticuloInventario.Estado.DISPONIBLE)))
+        .order_by('color')
+    )
+    return render(request, 'inventario/producto_detalle.html', {
+        'producto': producto,
+        'articulos': articulos,
+        'resumen_color': resumen_color,
     })
 
 
@@ -450,8 +537,27 @@ def kardex(request):
             signo = 1 if cantidad >= 0 else -1
             valor_mov = signo * abs(costo_total)
 
-        saldo_cant = int(getattr(m, 'saldo_cantidad_resultante', 0) or 0)
-        cpp_actual = float(getattr(m, 'costo_promedio_resultante', 0) or 0)
+        stored_saldo = int(getattr(m, 'saldo_cantidad_resultante', 0) or 0)
+        stored_cpp = float(getattr(m, 'costo_promedio_resultante', 0) or 0)
+        if (stored_saldo == 0 and stored_cpp == 0):
+            if es_entrada:
+                nuevo_saldo = saldo_cant + abs(cantidad)
+                try:
+                    nuevo_cpp = ((prev_cpp * saldo_cant) + costo_total) / max(nuevo_saldo, 1)
+                except Exception:
+                    nuevo_cpp = prev_cpp
+                saldo_cant = nuevo_saldo
+                cpp_actual = float(nuevo_cpp)
+            elif es_salida:
+                nuevo_saldo = max(saldo_cant - abs(cantidad), 0)
+                saldo_cant = nuevo_saldo
+                cpp_actual = float(prev_cpp)
+            else:
+                saldo_cant = stored_saldo
+                cpp_actual = stored_cpp
+        else:
+            saldo_cant = stored_saldo
+            cpp_actual = stored_cpp
         saldo_valor = round(saldo_cant * cpp_actual, 2)
 
         # Datos de referencia: documento y responsable (proveedor o usuario)
@@ -553,8 +659,29 @@ def kardex_export(request):
             movimientos_qs = movimientos_qs.filter(fecha__date__lte=fh)
     movimientos_qs = movimientos_qs.order_by('fecha')
 
-    # Usar campos desnormalizados; prev_cpp servirá para valorar salidas
-    prev_cpp = 0.0
+    saldo_inicial_cant = 0
+    saldo_inicial_valor = 0.0
+    fd_inicial = parse_date(fecha_desde) if fecha_desde else None
+    if producto_id and fd_inicial:
+        base_qs = (
+            KardexMovimiento.objects
+            .filter(producto_id=producto_id, fecha__date__lt=fd_inicial)
+            .order_by('fecha')
+            .only('tipo', 'cantidad', 'costo_total')
+        )
+        for m in base_qs:
+            if m.tipo in [KardexMovimiento.Tipo.ENTRADA_COMPRA, KardexMovimiento.Tipo.ENTRADA_DEVOLUCION]:
+                signo = 1
+            elif m.tipo in [KardexMovimiento.Tipo.SALIDA_VENTA, KardexMovimiento.Tipo.SALIDA_REPARACION, KardexMovimiento.Tipo.SALIDA_MERMA]:
+                signo = -1
+            else:
+                signo = 1 if (m.cantidad or 0) >= 0 else -1
+            saldo_inicial_cant += signo * (m.cantidad or 0)
+            saldo_inicial_valor += signo * float(m.costo_total or 0)
+
+    prev_cpp = (saldo_inicial_valor / saldo_inicial_cant) if (saldo_inicial_cant or 0) > 0 else 0.0
+    saldo_cant = saldo_inicial_cant
+    saldo_valor = saldo_inicial_valor
 
     response = HttpResponse(content_type='text/csv')
     filename = 'kardex.csv' if not producto_id else f'kardex_producto_{producto_id}.csv'
@@ -575,8 +702,27 @@ def kardex_export(request):
         else:
             signo = 1 if cantidad >= 0 else -1
             valor_mov = signo * abs(costo_total)
-        saldo_cant = int(getattr(m, 'saldo_cantidad_resultante', 0) or 0)
-        cpp_actual = float(getattr(m, 'costo_promedio_resultante', 0) or 0)
+        stored_saldo = int(getattr(m, 'saldo_cantidad_resultante', 0) or 0)
+        stored_cpp = float(getattr(m, 'costo_promedio_resultante', 0) or 0)
+        if (stored_saldo == 0 and stored_cpp == 0):
+            if m.tipo in [KardexMovimiento.Tipo.ENTRADA_COMPRA, KardexMovimiento.Tipo.ENTRADA_DEVOLUCION] or (cantidad >= 0 and m.tipo == KardexMovimiento.Tipo.AJUSTE and costo_total >= 0):
+                nuevo_saldo = saldo_cant + abs(cantidad)
+                try:
+                    nuevo_cpp = ((prev_cpp * saldo_cant) + costo_total) / max(nuevo_saldo, 1)
+                except Exception:
+                    nuevo_cpp = prev_cpp
+                saldo_cant = nuevo_saldo
+                cpp_actual = float(nuevo_cpp)
+            elif m.tipo in [KardexMovimiento.Tipo.SALIDA_VENTA, KardexMovimiento.Tipo.SALIDA_REPARACION, KardexMovimiento.Tipo.SALIDA_MERMA] or (cantidad < 0 or (m.tipo == KardexMovimiento.Tipo.AJUSTE and costo_total < 0)):
+                nuevo_saldo = max(saldo_cant - abs(cantidad), 0)
+                saldo_cant = nuevo_saldo
+                cpp_actual = float(prev_cpp)
+            else:
+                saldo_cant = stored_saldo
+                cpp_actual = stored_cpp
+        else:
+            saldo_cant = stored_saldo
+            cpp_actual = stored_cpp
         saldo_valor = round(saldo_cant * cpp_actual, 2)
 
         # Resolver documento y responsable para exportación
@@ -631,3 +777,76 @@ def kardex_export(request):
         prev_cpp = cpp_actual
 
     return response
+
+@login_required
+def kardex_normalizar(request):
+    producto_id = request.GET.get('producto')
+    fecha_desde = request.GET.get('desde')
+    fecha_hasta = request.GET.get('hasta')
+    from django.utils.dateparse import parse_date
+    movimientos_qs = KardexMovimiento.objects.select_related('producto')
+    if producto_id:
+        movimientos_qs = movimientos_qs.filter(producto_id=producto_id)
+    if fecha_desde:
+        fd = parse_date(fecha_desde)
+        if fd:
+            movimientos_qs = movimientos_qs.filter(fecha__date__gte=fd)
+    if fecha_hasta:
+        fh = parse_date(fecha_hasta)
+        if fh:
+            movimientos_qs = movimientos_qs.filter(fecha__date__lte=fh)
+    movimientos_qs = movimientos_qs.order_by('producto_id', 'fecha', 'id')
+
+    cambios = []
+    saldo_por_producto = {}
+    cpp_por_producto = {}
+    with transaction.atomic():
+        for m in movimientos_qs.iterator():
+            pid = m.producto_id
+            saldo_cant = int(saldo_por_producto.get(pid, 0) or 0)
+            prev_cpp = float(cpp_por_producto.get(pid, 0.0) or 0.0)
+            cantidad = int(m.cantidad or 0)
+            costo_total = float(m.costo_total or 0)
+
+            es_entrada = m.tipo in [
+                KardexMovimiento.Tipo.ENTRADA_COMPRA,
+                KardexMovimiento.Tipo.ENTRADA_DEVOLUCION,
+            ] or (cantidad >= 0 and m.tipo == KardexMovimiento.Tipo.AJUSTE and costo_total >= 0)
+
+            es_salida = m.tipo in [
+                KardexMovimiento.Tipo.SALIDA_VENTA,
+                KardexMovimiento.Tipo.SALIDA_REPARACION,
+                KardexMovimiento.Tipo.SALIDA_MERMA,
+            ] or (cantidad < 0 or (m.tipo == KardexMovimiento.Tipo.AJUSTE and costo_total < 0))
+
+            if es_entrada:
+                nuevo_saldo = saldo_cant + abs(cantidad)
+                try:
+                    nuevo_cpp = ((prev_cpp * saldo_cant) + costo_total) / max(nuevo_saldo, 1)
+                except Exception:
+                    nuevo_cpp = prev_cpp
+                saldo_cant = nuevo_saldo
+                cpp_actual = float(nuevo_cpp)
+            elif es_salida:
+                nuevo_saldo = max(saldo_cant - abs(cantidad), 0)
+                saldo_cant = nuevo_saldo
+                cpp_actual = float(prev_cpp)
+            else:
+                signo = 1 if cantidad >= 0 else -1
+                nuevo_saldo = max(saldo_cant + signo * abs(cantidad), 0)
+                saldo_cant = nuevo_saldo
+                cpp_actual = float(prev_cpp)
+
+            if (int(getattr(m, 'saldo_cantidad_resultante', 0) or 0) != saldo_cant) or (float(getattr(m, 'costo_promedio_resultante', 0) or 0) != cpp_actual):
+                m.saldo_cantidad_resultante = saldo_cant
+                m.costo_promedio_resultante = cpp_actual
+                cambios.append(m)
+
+            saldo_por_producto[pid] = saldo_cant
+            cpp_por_producto[pid] = cpp_actual
+
+        if cambios:
+            KardexMovimiento.objects.bulk_update(cambios, ['saldo_cantidad_resultante', 'costo_promedio_resultante'], batch_size=1000)
+
+    messages.success(request, f"Normalización aplicada a {len(cambios)} movimientos")
+    return redirect('inventario_kardex')

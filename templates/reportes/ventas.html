@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}Reporte de Ventas{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold text-dark mb-0">Reporte de Ventas</h3>
+    <p class="text-muted small">Filtra por producto, vendedor y rango de fechas</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'reportes_ventas_export' %}?dia={{ f_dia }}&desde={{ f_desde }}&hasta={{ f_hasta }}&q={{ f_q }}&vendedor={{ f_vendedor }}" class="btn btn-outline-secondary"><i class="bi bi-download"></i> Exportar CSV</a>
+  </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label small">Día (exacto)</label>
+        <input type="date" name="dia" value="{{ f_dia }}" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Desde</label>
+        <input type="date" name="desde" value="{{ f_desde }}" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Hasta</label>
+        <input type="date" name="hasta" value="{{ f_hasta }}" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Buscar</label>
+        <input type="text" name="q" value="{{ f_q }}" placeholder="Producto o SKU" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Vendedor</label>
+        <select name="vendedor" class="form-select">
+          <option value="">Todos</option>
+          {% for u in vendedores %}
+          <option value="{{ u.id }}" {% if f_vendedor|stringformat:'s' == u.id|stringformat:'s' %}selected{% endif %}>{{ u.username }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 align-self-end">
+      <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary flex-grow-1">
+            Aplicar
+          </button>
+          <a href="{% url 'ventas' %}" class="btn btn-outline-secondary" title="Borrar filtros">
+            Limpiar
+          </a>
+      </div>
+</div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="bg-light">
+      <tr>
+        <th class="ps-4"># Venta</th> <th>Fecha</th>                <th>Vendedor</th>             <th>Producto</th>             <th class="text-center">Cant.</th>
+        <th class="text-end pe-4">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="ps-4 fw-bold text-primary">
+            #{{ r.id_venta }}
+        </td>
+
+        <td class="small text-muted">
+            {{ r.fecha|date:"d/m/Y H:i" }}
+        </td>
+
+        <td>
+            <div class="d-flex align-items-center">
+                <div class="bg-light rounded-circle p-1 me-2 text-secondary">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <span class="fw-medium text-dark">{{ r.vendedor }}</span>
+            </div>
+        </td>
+
+        <td>
+            <div class="fw-medium">{{ r.producto }}</div>
+            <div class="text-muted small" style="font-size: 0.75rem;">
+                <i class="bi bi-upc-scan me-1"></i>{{ r.sku }}
+            </div>
+        </td>
+
+        <td class="text-center">
+            <span class="badge bg-light text-dark border px-2">
+                {{ r.cantidad }}
+            </span>
+        </td>
+
+        <td class="text-end pe-4 fw-bold text-success">
+            C$ {{ r.monto }}
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6" class="text-center py-5">
+            <div class="text-muted">
+                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                Sin registros de ventas con estos filtros
+            </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="bg-light border-top">
+        <td class="ps-4 fw-bold text-uppercase small text-muted">Resumen</td>
+        <td colspan="3"></td>
+        <td class="text-center text-muted small">{{ total_trans }} ítems</td>
+        <td class="text-end fw-bold fs-6 pe-4 text-dark">C$ {{ total_ventas }}</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+  </div>
+</div>
+{% endblock %}

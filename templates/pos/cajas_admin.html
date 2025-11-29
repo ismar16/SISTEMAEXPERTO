@@ -8,7 +8,10 @@
       <h3 class="fw-bold text-dark mb-0">Administración de Cajas</h3>
       <p class="text-muted small">Crea y asigna terminales a tus vendedores.</p>
   </div>
-  <a href="{% url 'pos_home' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver al Panel</a>
+  <div class="d-flex gap-2">
+    <a href="{% url 'pos_home' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver al Panel</a>
+    <a href="{% url 'pos_cajas_recalcular' %}" class="btn btn-success"><i class="bi bi-arrow-repeat"></i> Recalcular saldos</a>
+  </div>
 </div>
 
 <div class="row g-4">
@@ -72,6 +75,9 @@
                   {% endif %}
                 </td>
                 <td class="text-end pe-3">
+                  {% if caja.es_principal %}
+                    <a href="{% url 'pos_caja_movimientos' caja.id %}" class="btn btn-sm btn-outline-secondary">Ver movimientos</a>
+                  {% else %}
                   <form method="post" action="{% url 'pos_caja_asignar' %}" class="d-flex justify-content-end gap-2">
                     {% csrf_token %}
                     <input type="hidden" name="caja_id" value="{{ caja.id }}">
@@ -86,7 +92,9 @@
                     <button type="submit" class="btn btn-sm btn-outline-primary" data-bs-toggle="tooltip" title="Guardar asignación">
                         <i class="bi bi-check-lg"></i>
                     </button>
+                    <a href="{% url 'pos_caja_movimientos' caja.id %}" class="btn btn-sm btn-outline-secondary">Ver movimientos</a>
                   </form>
+                  {% endif %}
                 </td>
               </tr>
               {% endfor %}

@@ -5,7 +5,7 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h2 class="mb-0">{% trans "Órdenes de Servicio" %}</h2>
-  <a href="{% url 'taller_orden_nueva' %}" class="btn btn成功">{% trans "Nueva orden" %}</a>
+  <a href="{% url 'taller_orden_nueva' %}" class="btn btn-success">{% trans "Nueva orden" %}</a>
   </div>
 
 <div id="ordenes-list">
@@ -67,6 +67,25 @@
     </table>
   </div>
 </div>
+{% if messages %}
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1060;">
+  {% for m in messages %}
+  <div class="toast align-items-center {% if m.tags %}text-bg-{{ m.tags }}{% else %}text-bg-success{% endif %} border-0 mb-2" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body">{{ m }}</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<script>
+  document.addEventListener('DOMContentLoaded', function(){
+    document.querySelectorAll('.toast').forEach(function(el){
+      try { new bootstrap.Toast(el).show(); } catch(e) {}
+    });
+  });
+</script>
+{% endif %}
 <div class="d-flex justify-content-between align-items-center py-2">
   <span class="text-muted">{% trans "Página" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
   <div class="btn-group">

@@ -6,15 +6,34 @@
   <style>
     body { font-family: Arial, sans-serif; font-size: 12px; }
     .ticket { width: 280px; margin: 0 auto; }
+    .toolbar { width: 280px; margin: 10px auto; display: flex; justify-content: space-between; align-items: center; }
+    .toolbar h4 { margin: 0; font-size: 14px; }
+    .btn { display:inline-block; padding:6px 10px; border-radius:4px; text-decoration:none; }
+    .btn-outline { border:1px solid #777; color:#555; }
+    .btn-primary { border:1px solid #2c7; color:#2c7; }
+    .btn-dark { border:1px solid #000; color:#000; }
     .text-end { text-align: right; }
     .text-center { text-align: center; }
     .muted { color: #777; }
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: 4px 0; }
     hr { border: none; border-top: 1px dashed #999; margin: 6px 0; }
+    @media print { .toolbar { display: none; } }
   </style>
 </head>
 <body>
+  <div class="toolbar">
+    <h4>Cierre de Caja</h4>
+    <div>
+      {% if not es_principal %}
+        <a href="{% url 'pos_caja_cierre_trasladar' sesion_id %}" class="btn btn-primary">Trasladar a Principal</a>
+        <a href="{% url 'pos_home' %}" class="btn btn-outline" style="margin-left:6px;">Mantener</a>
+      {% else %}
+        <a href="{% url 'pos_home' %}" class="btn btn-outline">Cerrar</a>
+      {% endif %}
+      <a href="#" onclick="window.print()" class="btn btn-dark" style="margin-left:6px;">Imprimir</a>
+    </div>
+  </div>
   <div class="ticket">
     <div class="text-center">
       <strong>{{ negocio.nombre }}</strong><br>
@@ -36,12 +55,10 @@
       </tbody>
     </table>
     <hr>
-    <div class="text-center">
+    <div class="text-center" style="margin-top:8px;">
       <small>Gracias por su trabajo</small>
     </div>
+    <hr>
   </div>
-  <script>
-    window.addEventListener('load', function(){ try { window.print(); } catch (e) {} });
-  </script>
 </body>
 </html>

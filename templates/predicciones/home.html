@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block title %}Predicciones{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Predicciones y Recomendaciones</h2>
+  <form class="d-flex gap-2" method="get">
+    <input type="text" name="q" value="{{ f_q }}" class="form-control" placeholder="Buscar producto o SKU" style="max-width: 240px;">
+    <select name="h" class="form-select" style="max-width: 160px;">
+      <option value="">Horizonte</option>
+      <option value="semana" {% if f_h == 'semana' %}selected{% endif %}>Semana</option>
+      <option value="mes" {% if f_h == 'mes' %}selected{% endif %}>Mes</option>
+      <option value="semestre" {% if f_h == 'semestre' %}selected{% endif %}>Semestre</option>
+    </select>
+    
+    <button type="submit" class="btn btn-primary">Aplicar</button>
+  </form>
+ </div>
+
+<!-- Acciones rápidas hacia vistas separadas -->
+<div class="mb-3 d-flex gap-2">
+  <a href="{% url 'predicciones_forecast' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-activity"></i> Ver predicciones</a>
+  <a href="{% url 'predicciones_riesgo' %}" class="btn btn-outline-warning btn-sm"><i class="bi bi-exclamation-triangle"></i> Productos en riesgo</a>
+  <a href="{% url 'predicciones_compras' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-cart-plus"></i> Compras recomendadas</a>
+  <a href="{% url 'predicciones_proveedores' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-truck"></i> Lead time proveedores</a>
+  <a href="{% url 'predicciones_entrenamiento' %}" class="btn btn-outline-dark btn-sm"><i class="bi bi-gear"></i> Resultados de entrenamiento</a>
+ </div>
+
+<!-- Widgets de conteo -->
+<style>
+  .stat-card { border: 2px solid #e9ecef; border-radius: 12px; background: #fff; }
+  .stat-title { color: #6c757d; font-weight: 500; }
+  .stat-value { font-size: 1.5rem; font-weight: 700; }
+  .border-green { border-color: #2e7d32 !important; }
+  .border-yellow { border-color: #f0ad4e !important; }
+  .border-red { border-color: #dc3545 !important; }
+  .icon { font-size: 1.25rem; }
+  .hint { font-size: .9rem; color: #6c757d; }
+</style>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="stat-card p-3 d-flex justify-content-between align-items-center">
+      <div>
+        <div class="stat-title">Predicciones encontradas</div>
+        <div class="stat-value text-primary">{{ count_pronosticos|default:0 }}</div>
+      </div>
+      <i class="bi bi-activity icon text-primary"></i>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="stat-card p-3 d-flex justify-content-between align-items-center">
+      <div>
+        <div class="stat-title">Productos en riesgo</div>
+        <div class="stat-value text-warning">{{ count_riesgos|default:0 }}</div>
+      </div>
+      <i class="bi bi-exclamation-triangle icon text-warning"></i>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="stat-card p-3 d-flex justify-content-between align-items-center">
+      <div>
+        <div class="stat-title">Compras recomendadas</div>
+        <div class="stat-value text-success">{{ count_recomendaciones|default:0 }}</div>
+      </div>
+      <i class="bi bi-cart-plus icon text-success"></i>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="stat-card p-3 d-flex justify-content-between align-items-center">
+      <div>
+        <div class="stat-title">Modelo seleccionado</div>
+        <div class="hint">{{ f_origen|default:'nn'|capfirst }}</div>
+      </div>
+      <i class="bi bi-cpu icon"></i>
+    </div>
+  </div>
+</div>
+
+<!-- Semáforos de riesgo -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-4">
+    <div class="stat-card border-red p-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="stat-title">Riesgo alto</div>
+          <div class="stat-value text-danger">{{ riesgos_alto|default:0 }}</div>
+        </div>
+        <i class="bi bi-lightning-charge-fill icon text-danger"></i>
+      </div>
+      <div class="hint mt-2">Revisar abastecimiento hoy</div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="stat-card border-yellow p-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="stat-title">Riesgo medio</div>
+          <div class="stat-value text-warning">{{ riesgos_medio|default:0 }}</div>
+        </div>
+        <i class="bi bi-speedometer2 icon text-warning"></i>
+      </div>
+      <div class="hint mt-2">Monitorear semanalmente</div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="stat-card border-green p-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="stat-title">Riesgo bajo</div>
+          <div class="stat-value text-success">{{ riesgos_bajo|default:0 }}</div>
+        </div>
+        <i class="bi bi-check-circle icon text-success"></i>
+      </div>
+      <div class="hint mt-2">Sin acciones inmediatas</div>
+    </div>
+  </div>
+</div>
+
+<!-- Top categorías con mayor riesgo alto -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white fw-bold border-bottom-0 pt-3">Categorías con mayor riesgo alto</div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Categoría</th>
+            <th class="text-end">Productos en riesgo alto</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in categorias_top %}
+          <tr>
+            <td>{{ c.categoria }}</td>
+            <td class="text-end">{{ c.alto_riesgo }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="2" class="text-muted">Sin datos</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="hint mt-2">Para detalle, usa los botones de arriba.</div>
+  </div>
+</div>
+
+{% endblock %}

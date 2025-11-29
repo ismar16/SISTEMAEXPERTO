@@ -52,8 +52,8 @@ class ClienteCreateView(CreateView):
         # Renderizamos el formulario limpio
         response = render(self.request, 'crm/cliente_modal_form.html', {'form': ClienteForm()})
         
-        # Disparamos eventos: 'clientes-refresh' actualiza la tabla, 'close-modal' cierra el modal
-        response['HX-Trigger'] = 'clientes-refresh, close-modal'
+        # Disparamos eventos: refrescar tabla, cerrar modal y mostrar toast
+        response['HX-Trigger'] = 'clientes-refresh, close-modal, show-success'
         return response
 
 # --- HTMX VIEWS ---
@@ -89,3 +89,30 @@ def cliente_historial(request, cliente_id: int):
         'ventas': ventas,
     }
     return render(request, 'crm/cliente_historial.html', context)
+
+
+def editar_cliente_htmx(request, cliente_id: int):
+    cliente = get_object_or_404(Cliente, id=cliente_id)
+    if request.method == 'POST':
+        form = ClienteForm(request.POST, instance=cliente)
+        if form.is_valid():
+            form.save()
+            resp = render(request, 'crm/cliente_modal_edit_form.html', {'form': ClienteForm(instance=cliente), 'cliente': cliente})
+            resp['HX-Trigger'] = 'clientes-refresh, close-modal, show-success'
+            return resp
+        return render(request, 'crm/cliente_modal_edit_form.html', {'form': form, 'cliente': cliente})
+    form = ClienteForm(instance=cliente)
+    return render(request, 'crm/cliente_modal_edit_form.html', {'form': form, 'cliente': cliente})
+
+
+def eliminar_cliente_htmx(request, cliente_id: int):
+    cliente = Cliente.objects.filter(id=cliente_id).first()
+    if not cliente:
+        from django.http import HttpResponseBadRequest
+        return HttpResponseBadRequest('Cliente no encontrado')
+    if request.method == 'POST':
+        cliente.delete()
+        resp = render(request, 'crm/cliente_modal_delete_confirm.html', {'cliente': None})
+        resp['HX-Trigger'] = 'clientes-refresh, close-modal, show-success'
+        return resp
+    return render(request, 'crm/cliente_modal_delete_confirm.html', {'cliente': cliente})

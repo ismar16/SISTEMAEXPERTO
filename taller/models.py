@@ -46,7 +46,6 @@ class OrdenServicio(models.Model):
     fecha_ingreso = models.DateTimeField(default=timezone.now)
     fecha_prometida = models.DateTimeField(null=True, blank=True)
     fecha_entrega = models.DateTimeField(null=True, blank=True)
-    costo_mano_obra = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     # Nuevos campos de UI
     prioridad = models.CharField(
         max_length=20,
@@ -80,7 +79,13 @@ class OrdenServicio(models.Model):
     def total(self):
         servicios = getattr(self, 'servicios', None)
         total_servicios = sum(s.total_precio for s in servicios.all()) if servicios is not None else 0
-        return self.total_repuestos + total_servicios + (self.costo_mano_obra or 0)
+        return self.total_repuestos + total_servicios
+
+    def calcular_y_guardar_total(self):
+        from django.utils import timezone
+        _ = float(self.total)
+        self.fecha_actualizacion = timezone.now()
+        self.save(update_fields=['fecha_actualizacion'])
 
     @property
     def folio(self):

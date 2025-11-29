@@ -33,7 +33,8 @@
           <th>Nombre</th>
           <th>Teléfono</th>
           <th class="d-none d-md-table-cell">Email</th>
-          <th class="d-none d-lg-table-cell">DNI/RUC</th> <th class="d-none d-lg-table-cell">Dirección</th>
+          <th class="d-none d-lg-table-cell">DNI/RUC</th> 
+          <th class="d-none d-lg-table-cell">Dirección</th>
           <th class="text-center">Acción</th>
         </tr>
       </thead>
@@ -57,13 +58,57 @@
   </div>
 </div>
 
+<div class="modal fade" id="modalClienteEdit" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Editar cliente</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body" id="modalClienteEditBody" style="min-height: 480px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalClienteDelete" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Eliminar cliente</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body" id="modalClienteDeleteBody"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1080"></div>
+
 <script>
   document.body.addEventListener('close-modal', function() {
-      const modalElement = document.getElementById('modalCliente');
-      const modalInstance = bootstrap.Modal.getInstance(modalElement);
-      if (modalInstance) {
-          modalInstance.hide();
-      }
+    ['modalCliente','modalClienteEdit','modalClienteDelete'].forEach(function(id){
+      const el = document.getElementById(id);
+      const inst = el ? bootstrap.Modal.getInstance(el) : null;
+      if (inst) inst.hide();
+    });
+  });
+
+  document.body.addEventListener('show-success', function(){
+    const container = document.getElementById('toastContainer');
+    const toastEl = document.createElement('div');
+    toastEl.className = 'toast align-items-center text-bg-success border-0';
+    toastEl.setAttribute('role', 'alert');
+    toastEl.setAttribute('aria-live', 'assertive');
+    toastEl.setAttribute('aria-atomic', 'true');
+    toastEl.innerHTML = `
+      <div class="d-flex">
+        <div class="toast-body"><i class="bi bi-check2-circle me-2"></i>Cambios guardados</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>`;
+    container.appendChild(toastEl);
+    const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+    toast.show();
+    toastEl.addEventListener('hidden.bs.toast', () => { toastEl.remove(); });
   });
 </script>
 {% endblock %}

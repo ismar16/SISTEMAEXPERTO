@@ -3,248 +3,182 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Sistema - Inicio{% endblock %}</title>
+    <title>{% block title %}Sistema{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
         :root {
-            --brand-blue: #1976d2;
-            --brand-green: #2e7d32;
-            --sidebar-bg: #063e08f5; 
-            --navbar-h: 56px;
-            --sidebar-w: 250px;       
-            --sidebar-w-collapsed: 70px; 
+            --sidebar-width: 260px;
+            --sidebar-width-collapsed: 72px;
+            --header-height: 60px;
+            --bg-body: #f3f4f6;
+            --bg-sidebar: #0f172a;
+            --color-sidebar-text: #94a3b8;
+            --color-sidebar-hover: #ffffff;
+            --color-accent: #3b82f6;
         }
 
-        body { background-color: #f7f9fb; padding-top: var(--navbar-h); }
-        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            padding-top: var(--header-height);
+            overflow-x: hidden;
+        }
+
         /* NAVBAR */
-        .app-navbar { background: #fff; border-bottom: 1px solid #e9ecef; z-index: 1030;}
-        .brand { color: var(--brand-blue); font-weight: 600; }
+        .app-navbar {
+            background: #ffffff;
+            height: var(--header-height);
+            border-bottom: 1px solid #e2e8f0;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            z-index: 1040;
+        }
+        .brand-text { font-weight: 700; color: #1e293b; font-size: 1.25rem; }
 
-        /* LAYOUT Y SIDEBAR */
-        .layout { min-height: 100vh; display: flex; }
-        
+        /* SIDEBAR */
         .sidebar {
-            background: var(--sidebar-bg);
-            color: rgba(255,255,255,0.9);
             position: fixed;
-            top: var(--navbar-h);
+            top: var(--header-height);
             bottom: 0;
-            left: 0;
-            width: var(--sidebar-w);
-            overflow-y: auto; 
-            overflow-x: hidden; 
-            transition: width 0.3s ease;
-            z-index: 1020;
-            padding-bottom: 2rem;
-        }
-
-        .sidebar .nav-link {
-            color: rgba(255,255,255,0.85);
-            padding: 10px 15px;
-            font-size: 0.95rem;
+            left: calc(var(--sidebar-width) * -1); /* Oculto por defecto (Mobile First) */
+            width: var(--sidebar-width);
+            background-color: var(--bg-sidebar);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            z-index: 1030;
             display: flex;
-            align-items: center;
-            white-space: nowrap; 
-            cursor: pointer;
-            border-left: 4px solid transparent; /* ✅ Para indicar activo */
-            transition: all 0.2s;
-        }
-        .sidebar .nav-link:hover { color: #fff; background: rgba(255,255,255,0.12); }
-        
-        /* ✅ ESTILO PARA ENLACE ACTIVO */
-        .sidebar .nav-link.active {
-            background: rgba(255,255,255,0.2);
-            color: #fff;
-            border-left-color: #4caf50; /* Verde brillante indicador */
-            font-weight: 500;
-        }
-
-        .sidebar .nav-icon {
-            font-size: 1.2rem;
-            min-width: 40px; 
-            display: flex;
-            justify-content: center; 
-            align-items: center;
-        }
-        
-        .sidebar .nav-text { transition: opacity 0.2s; }
-        
-        .sidebar .section-title {
-            text-transform: uppercase;
-            font-size: .35rem;
-            letter-spacing: .05rem;
-            color: rgba(255,255,255,0.5);
-            padding: 15px 20px 5px 20px;
+            flex-direction: column;
+            padding: 1rem 0.75rem;
+            overflow-y: auto;
+            scrollbar-width: none;
             white-space: nowrap;
         }
+        .sidebar::-webkit-scrollbar { display: none; }
 
-        /* SUBMENUS */
-        .submenu-link { padding: 8px 10px 8px 15px; font-size: 0.85rem; }
-        .submenu-icon { font-size: 0.7rem; margin-right: 10px; min-width: 20px; text-align: center; }
+        /* Elementos Menú */
+        .sidebar-heading { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; color: #475569; margin: 1.5rem 0 0.5rem 0.5rem; transition: opacity 0.2s; }
+        .nav-link { color: var(--color-sidebar-text); display: flex; align-items: center; padding: 0.7rem 0.75rem; border-radius: 8px; font-size: 0.9rem; font-weight: 500; transition: all 0.2s ease; margin-bottom: 4px; text-decoration: none; cursor: pointer; }
+        .nav-link:hover { color: var(--color-sidebar-hover); background-color: rgba(255,255,255,0.05); }
+        .nav-link.active { background-color: var(--color-accent); color: #ffffff; box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.2); }
+        .nav-icon { font-size: 1.2rem; min-width: 32px; display: flex; justify-content: center; align-items: center; margin-right: 0.75rem; transition: margin 0.3s; }
+        .nav-text { opacity: 1; transition: opacity 0.2s; }
+        .arrow-icon { font-size: 0.75rem; margin-left: auto; transition: transform 0.2s; }
+        .nav-link[aria-expanded="true"] .arrow-icon { transform: rotate(180deg); }
+        .sidebar .collapse { background: rgba(0,0,0,0.2); border-radius: 8px; }
+        .sub-link { padding-left: 1rem; font-size: 0.85rem; color: #cbd5e1; }
+        .sub-link .nav-icon { font-size: 1rem; min-width: 32px; margin-right: 0.75rem; color: rgba(255,255,255,0.5); }
+        .sub-link:hover { color: #fff; background: transparent; }
+        .sub-link:hover .nav-icon { color: #fff; }
 
-        /* MAIN CONTENT */
-        main {
-            flex-grow: 1;
-            margin-left: var(--sidebar-w);
+        /* --- MAIN CONTENT (CORREGIDO) --- */
+        #main-content {
+            margin-left: 0;
             padding: 1.5rem;
-            transition: margin-left 0.3s ease;
-            width: 100%;
+            min-height: calc(100vh - var(--header-height));
+            transition: margin-left 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            /* CAMBIO CLAVE: width: auto para que no se salga de la pantalla */
+            width: auto; 
+            max-width: 100%;
         }
 
-        /* --- ESTADO COLAPSADO (Desktop) --- */
-        body.sidebar-collapsed .sidebar { width: var(--sidebar-w-collapsed); }
-        body.sidebar-collapsed main { margin-left: var(--sidebar-w-collapsed); }
+        /* --- MEDIA QUERY: ESCRITORIO (PC) --- */
+        @media (min-width: 769px) {
+            .sidebar { left: 0; width: var(--sidebar-width); }
+            #main-content { margin-left: var(--sidebar-width); }
 
-        body.sidebar-collapsed .sidebar .nav-text,
-        body.sidebar-collapsed .sidebar .section-title,
-        body.sidebar-collapsed .sidebar hr { 
-            display: none; 
-        }
-
-        body.sidebar-collapsed .sidebar .nav-link {
-            padding: 10px 0; 
-            justify-content: center; 
-        }
-        body.sidebar-collapsed .sidebar .nav-icon {
-            margin-right: 0; 
-        }
-
-        body.sidebar-collapsed .sidebar .collapse .nav {
-            padding-left: 0 !important; 
-            background-color: rgba(0,0,0,0.2); 
-        }
-        
-        body.sidebar-collapsed .submenu-link {
-            justify-content: center; 
-            padding-left: 0;
-            padding-right: 0;
-        }
-        
-        body.sidebar-collapsed .submenu-icon {
-            margin-right: 0; 
-            font-size: 1rem; 
-        }
-
-        /* --- RESPONSIVE (Móvil) --- */
-        @media (max-width: 768px) {
-            .sidebar { transform: translateX(-100%); width: var(--sidebar-w); } 
-            main { margin-left: 0 !important; }
-
-            body.mobile-open .sidebar { transform: translateX(0); }
+            /* Colapsado */
+            body.sidebar-collapsed .sidebar { width: var(--sidebar-width-collapsed); }
             
-            body.mobile-open .sidebar .nav-text,
-            body.mobile-open .sidebar .section-title { display: block !important; }
-            body.mobile-open .sidebar .nav-link { justify-content: flex-start; padding-left: 15px; }
-            body.mobile-open .sidebar .nav-icon { margin-right: 0; }
-            body.mobile-open .sidebar .submenu-icon { margin-right: 10px; }
+            /* Forzamos el margen con !important para asegurar que se ajuste */
+            body.sidebar-collapsed #main-content { margin-left: var(--sidebar-width-collapsed) !important; }
+            
+            body.sidebar-collapsed .sidebar-heading,
+            body.sidebar-collapsed .nav-text,
+            body.sidebar-collapsed .arrow-icon { display: none; }
+            
+            body.sidebar-collapsed .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
+            body.sidebar-collapsed .nav-icon { margin-right: 0; }
+            body.sidebar-collapsed .collapse { background: transparent; }
+            body.sidebar-collapsed .sub-link { padding-left: 0; justify-content: center; }
+            body.sidebar-collapsed .sub-link .nav-icon { margin-right: 0; font-size: 1.1rem; }
         }
 
-        /* ✅ Animación suave de entrada para HTMX */
-        .fade-in { animation: fadeIn .2s ease-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+        /* --- MEDIA QUERY: MÓVIL --- */
+        @media (max-width: 768px) {
+            .sidebar { left: calc(var(--sidebar-width) * -1); width: var(--sidebar-width); }
+            #main-content { margin-left: 0 !important; padding: 1rem; }
+            body.mobile-open .sidebar { left: 0; box-shadow: 5px 0 15px rgba(0,0,0,0.2); }
+            body.mobile-open { overflow: hidden; }
+        }
+
+        .mobile-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1025; opacity: 0; visibility: hidden; transition: all 0.3s; backdrop-filter: blur(2px); }
+        body.mobile-open .mobile-overlay { opacity: 1; visibility: visible; }
+
+        .htmx-indicator { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--color-accent), #a855f7); z-index: 2000; display: none; animation: loading 1.5s infinite; }
+        .htmx-indicator.htmx-request { display: block; }
+        @keyframes loading { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     </style>
     {% block head %}{% endblock %}
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'> 
-    <!-- ✅ Agregado CSRF Token global para HTMX si usas forms POST -->
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+
+    <div id="page-indicator" class="htmx-indicator"></div>
+    <div class="mobile-overlay" id="mobileOverlay"></div>
 
     {% if user.is_authenticated %}
-    <nav class="navbar navbar-expand-md fixed-top app-navbar py-2">
-        <div class="container-fluid">
-            <div class="d-flex align-items-center">
-                <button class="btn btn-outline-secondary btn-sm me-3 border-0" id="toggleSidebar">
-                    <i class="bi bi-list fs-5"></i>
-                </button>
-                <a class="navbar-brand brand" href="/">Tienda Móvil</a>
-            </div>
-            
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarHeaderContent">
-                <i class="bi bi-three-dots-vertical"></i>
-            </button>
-
-            <div class="collapse navbar-collapse" id="navbarHeaderContent">
-                <ul class="navbar-nav ms-auto align-items-center">
-                    <!-- ✅ Enlaces superiores normales (fuera del boost del sidebar) o puedes boostearlos también -->
-                    <li class="nav-item me-2"><a class="nav-link" href="/">Inicio</a></li>
-                    <li class="nav-item me-2"><a class="nav-link" href="{% url 'dashboard' %}">Dashboard</a></li>
-                    <li class="nav-item me-2"><a class="nav-link" href="/admin/">Admin</a></li>
-                    <li class="nav-item ms-2 d-flex align-items-center">
-                        <span class="text-muted me-2 d-none d-md-inline">{{ user.username }}</span>
-                        <a href="{% url 'usuarios_logout' %}" class="btn btn-outline-secondary btn-sm">Salir</a>
-                    </li>
-                </ul>
+    <nav class="navbar navbar-expand-md fixed-top app-navbar px-3">
+        <div class="d-flex align-items-center w-100">
+            <button class="btn btn-light border-0 me-3 text-secondary" id="toggleSidebar"><i class="bi bi-list fs-4"></i></button>
+            <a class="navbar-brand brand-text d-flex align-items-center gap-2" href="/"><i class="bi bi-grid-1x2-fill text-primary"></i> Tienda Móvil</a>
+            <div class="ms-auto d-flex align-items-center gap-3">
+                <div class="dropdown">
+                    <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle text-dark" data-bs-toggle="dropdown">
+                        <div class="d-none d-md-block text-end me-2" style="line-height: 1.2;">
+                            <div class="fw-bold small">{{ user.username }}</div>
+                            <div class="text-muted" style="font-size: 0.7rem;">Usuario</div>
+                        </div>
+                        <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center fw-bold" style="width: 35px; height: 35px;">
+                            {{ user.username|make_list|first|upper }}
+                        </div>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm mt-2">
+                        <li><a class="dropdown-item small" href="{% url 'usuarios_mi_perfil' %}"><i class="bi bi-person me-2"></i>Mi Perfil</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item small text-danger" href="{% url 'usuarios_logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión</a></li>
+                    </ul>
+                </div>
             </div>
         </div>
     </nav>
     {% endif %}
 
-    <div class="layout">
-        
+    <div class="layout-container">
         {% if user.is_authenticated %}
-        <!-- ✅ HTMX CONFIGURACIÓN CRÍTICA EN EL ASIDE 
-             hx-boost="true": Convierte enlaces normales en AJAX
-             hx-target="#main-content": El resultado va al main
-             hx-select="#main-content": Extrae solo el main de la respuesta del servidor (ignora head/sidebar repetido)
-             hx-swap="outerHTML": Reemplaza el contenedor main completo
-        -->
-        <aside class="sidebar custom-scroll" 
-               hx-boost="true" 
-               hx-target="#main-content" 
-               hx-select="#main-content" 
-               hx-swap="outerHTML show:window:top">
+        <aside class="sidebar">
             
-            <div class="section-title">Navegación</div>
-            <ul class="nav flex-column">
-                <li class="nav-item">
-                    <a class="nav-link" href="/" title="Inicio">
-                        <span class="nav-icon"><i class="bi bi-house-door"></i></span>
-                        <span class="nav-text">Inicio</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{% url 'dashboard' %}" title="Dashboard">
-                        <span class="nav-icon"><i class="bi bi-speedometer2"></i></span>
-                        <span class="nav-text">Dashboard</span>
-                    </a>
-                </li>
+            <div class="sidebar-heading">Principal</div>
+            <ul class="nav flex-column" hx-boost="true" hx-target="#main-content" hx-select="#main-content" hx-swap="outerHTML show:window:top" hx-indicator="#page-indicator">
+                {% if accesos.dashboard %}
+                <li class="nav-item"><a class="nav-link" href="{% url 'dashboard' %}"><span class="nav-icon"><i class="bi bi-speedometer2"></i></span><span class="nav-text">Dashboard</span></a></li>
+                {% endif %}
             </ul>
-
-            <hr class="border-light border-opacity-25 mx-3">
-
-            {% if accesos.inventario %}
-            <div class="section-title">Módulos</div>
-            <ul class="nav flex-column">
-                <li class="nav-item">
-                    <a class="nav-link collapse-toggle" data-bs-toggle="collapse" href="#menuInventario" role="button" aria-expanded="false">
-                        <span class="nav-icon"><i class="bi bi-box-seam"></i></span>
-                        <span class="nav-text">Inventario</span>
-                        <i class="bi bi-chevron-down ms-auto text-end" style="font-size: 0.7rem;"></i>
-                    </a>
-                    <div class="collapse" id="menuInventario">
-                        <ul class="nav flex-column ps-3">
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'inventario_home' %}"><i class="bi bi-circle submenu-icon"></i><span class="nav-text">Inicio</span></a></li>
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'inventario_productos' %}"><i class="bi bi-tags submenu-icon"></i><span class="nav-text">Productos</span></a></li>
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'inventario_categorias' %}"><i class="bi bi-folder submenu-icon"></i><span class="nav-text">Categorías</span></a></li>
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'inventario_kardex' %}"><i class="bi bi-file-text submenu-icon"></i><span class="nav-text">Kardex</span></a></li>
-                        </ul>
-                    </div>
-                </li>
-            </ul>
-            {% endif %}
 
             {% if accesos.pos %}
+            <div class="sidebar-heading">Ventas</div>
             <ul class="nav flex-column">
                 <li class="nav-item">
-                    <a class="nav-link collapse-toggle" data-bs-toggle="collapse" href="#menuPOS" role="button" aria-expanded="false">
-                        <span class="nav-icon"><i class="bi bi-cash-stack"></i></span>
-                        <span class="nav-text">POS</span>
+                    <a class="nav-link" data-bs-toggle="collapse" href="#menuPOS">
+                        <span class="nav-icon"><i class="bi bi-shop"></i></span><span class="nav-text">Punto de Venta</span><i class="bi bi-chevron-down arrow-icon"></i>
                     </a>
                     <div class="collapse" id="menuPOS">
-                        <ul class="nav flex-column ps-3">
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'pos_home' %}"><i class="bi bi-calculator submenu-icon"></i><span class="nav-text">Caja</span></a></li>
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'pos_ventas' %}"><i class="bi bi-receipt submenu-icon"></i><span class="nav-text">Ventas</span></a></li>
+                        <ul class="nav flex-column" hx-boost="true" hx-target="#main-content" hx-select="#main-content" hx-swap="outerHTML show:window:top" hx-indicator="#page-indicator">
+                            <li><a class="nav-link sub-link" href="{% url 'pos_home' %}"><i class="bi bi-wallet2 nav-icon"></i><span class="nav-text">Caja Actual</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'pos_venta_nueva' %}"><i class="bi bi-cart-plus nav-icon"></i><span class="nav-text">Nueva Venta</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'pos_ventas' %}"><i class="bi bi-receipt nav-icon"></i><span class="nav-text">Historial</span></a></li>
                         </ul>
                     </div>
                 </li>
@@ -252,18 +186,37 @@
             {% endif %}
 
             {% if accesos.taller %}
+            <div class="sidebar-heading">Servicios</div>
             <ul class="nav flex-column">
                 <li class="nav-item">
-                    <a class="nav-link collapse-toggle" data-bs-toggle="collapse" href="#menuTaller" role="button" aria-expanded="false">
-                        <span class="nav-icon"><i class="bi bi-tools"></i></span>
-                        <span class="nav-text">Taller</span>
+                    <a class="nav-link" data-bs-toggle="collapse" href="#menuTaller">
+                        <span class="nav-icon"><i class="bi bi-tools"></i></span><span class="nav-text">Taller</span><i class="bi bi-chevron-down arrow-icon"></i>
                     </a>
                     <div class="collapse" id="menuTaller">
-                        <ul class="nav flex-column ps-3">
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'taller_home' %}"><i class="bi bi-circle submenu-icon"></i><span class="nav-text">Inicio</span></a></li>
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'taller_ordenes' %}"><i class="bi bi-clipboard submenu-icon"></i><span class="nav-text">Órdenes</span></a></li>
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'taller_servicios' %}"><i class="bi bi-wrench submenu-icon"></i><span class="nav-text">Servicios</span></a></li>
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'taller_orden_nueva' %}"><i class="bi bi-plus-circle submenu-icon"></i><span class="nav-text">Nueva Orden</span></a></li>
+                        <ul class="nav flex-column" hx-boost="true" hx-target="#main-content" hx-select="#main-content" hx-swap="outerHTML show:window:top" hx-indicator="#page-indicator">
+                            <li><a class="nav-link sub-link" href="{% url 'taller_home' %}"><i class="bi bi-clipboard-data nav-icon"></i><span class="nav-text">Panel Taller</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'taller_orden_nueva' %}"><i class="bi bi-file-earmark-plus nav-icon"></i><span class="nav-text">Nueva Orden</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'taller_ordenes' %}"><i class="bi bi-list-check nav-icon"></i><span class="nav-text">Lista Órdenes</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'taller_servicios' %}"><i class="bi bi-journal-text nav-icon"></i><span class="nav-text">Servicios</span></a></li>
+                        </ul>
+                    </div>
+                </li>
+            </ul>
+            {% endif %}
+
+            {% if accesos.inventario %}
+            <div class="sidebar-heading">Almacén</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="collapse" href="#menuInv">
+                        <span class="nav-icon"><i class="bi bi-box-seam"></i></span><span class="nav-text">Inventario</span><i class="bi bi-chevron-down arrow-icon"></i>
+                    </a>
+                    <div class="collapse" id="menuInv">
+                        <ul class="nav flex-column" hx-boost="true" hx-target="#main-content" hx-select="#main-content" hx-swap="outerHTML show:window:top" hx-indicator="#page-indicator">
+                            <li><a class="nav-link sub-link" href="{% url 'inventario_home' %}"><i class="bi bi-pie-chart nav-icon"></i><span class="nav-text">Resumen</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'inventario_productos' %}"><i class="bi bi-boxes nav-icon"></i><span class="nav-text">Productos</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'inventario_kardex' %}"><i class="bi bi-arrow-left-right nav-icon"></i><span class="nav-text">Kardex</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'inventario_categorias' %}"><i class="bi bi-arrow-left-right nav-icon"></i><span class="nav-text">Categorias</span></a></li>
                         </ul>
                     </div>
                 </li>
@@ -273,109 +226,111 @@
             {% if accesos.compras %}
             <ul class="nav flex-column">
                 <li class="nav-item">
-                    <a class="nav-link collapse-toggle" data-bs-toggle="collapse" href="#menuCompras" role="button" aria-expanded="false">
-                        <span class="nav-icon"><i class="bi bi-bag"></i></span><span class="nav-text">Compras</span>
+                    <a class="nav-link" data-bs-toggle="collapse" href="#menuCompras">
+                        <span class="nav-icon"><i class="bi bi-bag-check"></i></span><span class="nav-text">Compras</span><i class="bi bi-chevron-down arrow-icon"></i>
                     </a>
                     <div class="collapse" id="menuCompras">
-                        <ul class="nav flex-column ps-3">
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'compras_proveedores' %}"><i class="bi bi-truck submenu-icon"></i><span class="nav-text">Proveedores</span></a></li>
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'compras_ordenes' %}"><i class="bi bi-file-earmark submenu-icon"></i><span class="nav-text">Órdenes</span></a></li>
+                        <ul class="nav flex-column" hx-boost="true" hx-target="#main-content" hx-select="#main-content" hx-swap="outerHTML show:window:top" hx-indicator="#page-indicator">
+                            <li><a class="nav-link sub-link" href="{% url 'compras_proveedores' %}"><i class="bi bi-people nav-icon"></i><span class="nav-text">Proveedores</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'compras_ordenes' %}"><i class="bi bi-file-earmark-text nav-icon"></i><span class="nav-text">Órdenes</span></a></li>
                         </ul>
                     </div>
                 </li>
             </ul>
             {% endif %}
 
-            {% if accesos.crm %}
+            <div class="sidebar-heading">Gestión</div>
+            {% if accesos.experto %}
             <ul class="nav flex-column">
                 <li class="nav-item">
-                    <a class="nav-link collapse-toggle" data-bs-toggle="collapse" href="#menuCRM" role="button" aria-expanded="false">
-                        <span class="nav-icon"><i class="bi bi-person-lines-fill"></i></span><span class="nav-text">Clientes </span>
-                    </a>
-                    <div class="collapse" id="menuCRM">
-                        <ul class="nav flex-column ps-3">
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'crm_clientes' %}"><i class="bi bi-people submenu-icon"></i><span class="nav-text">Clientes</span></a></li>
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'crm_home' %}"><i class="bi bi-clock-history submenu-icon"></i><span class="nav-text">Historial</span></a></li>
-                        </ul>
-                    </div>
-                </li>
-            </ul>
-            {% endif %}
-
-            <div class="section-title">Sistema</div>
-            <ul class="nav flex-column">
-                <li class="nav-item">
-                    <a class="nav-link collapse-toggle" data-bs-toggle="collapse" href="#menuUsuarios" role="button" aria-expanded="false">
-                        <span class="nav-icon"><i class="bi bi-person-circle"></i></span><span class="nav-text">Usuarios</span>
-                    </a>
-                    <div class="collapse" id="menuUsuarios">
-                        <ul class="nav flex-column ps-3">
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'usuarios_mi_perfil' %}"><i class="bi bi-person submenu-icon"></i><span class="nav-text">Mi Perfil</span></a></li>
-                            {% if accesos.usuarios %}
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'usuarios_list' %}"><i class="bi bi-gear submenu-icon"></i><span class="nav-text">Gestión</span></a></li>
-                            {% endif %}
-                        </ul>
-                    </div>
-                </li>
-            </ul>
-
-            <ul class="nav flex-column">
-                <li class="nav-item">
-                    <a class="nav-link collapse-toggle" data-bs-toggle="collapse" href="#menuSE" role="button" aria-expanded="false">
-                        <span class="nav-icon"><i class="bi bi-lightbulb"></i></span><span class="nav-text">Experto</span>
+                    <a class="nav-link" data-bs-toggle="collapse" href="#menuSE">
+                        <span class="nav-icon"><i class="bi bi-cpu"></i></span><span class="nav-text">Sistema Experto</span><i class="bi bi-chevron-down arrow-icon"></i>
                     </a>
                     <div class="collapse" id="menuSE">
-                        <ul class="nav flex-column ps-3">
-                            <li class="nav-item"><a class="nav-link submenu-link" href="{% url 'se_dashboard' %}"><i class="bi bi-graph-up submenu-icon"></i><span class="nav-text">Panel</span></a></li>
+                        <ul class="nav flex-column" hx-boost="true" hx-target="#main-content" hx-select="#main-content" hx-swap="outerHTML show:window:top" hx-indicator="#page-indicator">
+                            <li><a class="nav-link sub-link" href="{% url 'se_dashboard' %}"><i class="bi bi-graph-up nav-icon"></i><span class="nav-text">Panel IA</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'predicciones_home' %}"><i class="bi bi-activity nav-icon"></i><span class="nav-text">Predicciones</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'predicciones_riesgo' %}"><i class="bi bi-exclamation-triangle nav-icon"></i><span class="nav-text">Riesgos</span></a></li>
+                        </ul>
+                    </div>
+                </li>
+            </ul>
+            {% endif %}
+
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="collapse" href="#menuRep">
+                        <span class="nav-icon"><i class="bi bi-bar-chart"></i></span><span class="nav-text">Reportes</span><i class="bi bi-chevron-down arrow-icon"></i>
+                    </a>
+                    <div class="collapse" id="menuRep">
+                        <ul class="nav flex-column" hx-boost="true" hx-target="#main-content" hx-select="#main-content" hx-swap="outerHTML show:window:top" hx-indicator="#page-indicator">
+                            <li><a class="nav-link sub-link" href="{% url 'reportes_home' %}"><i class="bi bi-grid nav-icon"></i><span class="nav-text">General</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'reportes_ventas' %}"><i class="bi bi-currency-dollar nav-icon"></i><span class="nav-text">Ventas</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'compras' %}"><i class="bi bi-cart-check nav-icon"></i><span class="nav-text">Compras</span></a></li>
                         </ul>
                     </div>
                 </li>
             </ul>
 
+            {% if accesos.crm %}
+            <ul class="nav flex-column mb-4">
+                <li class="nav-item"><a class="nav-link" href="{% url 'crm_clientes' %}" hx-boost="true" hx-target="#main-content" hx-select="#main-content" hx-swap="outerHTML show:window:top" hx-indicator="#page-indicator"><span class="nav-icon"><i class="bi bi-person-lines-fill"></i></span><span class="nav-text">Clientes</span></a></li>
+                {% if accesos.usuarios %}
+                <li class="nav-item"><a class="nav-link" href="{% url 'usuarios_list' %}" hx-boost="true" hx-target="#main-content" hx-select="#main-content" hx-swap="outerHTML show:window:top" hx-indicator="#page-indicator"><span class="nav-icon"><i class="bi bi-people-fill"></i></span><span class="nav-text">Usuarios</span></a></li>
+                {% endif %}
+            </ul>
+            {% endif %}
         </aside>
         {% endif %}
 
-        <!-- ✅ ID AGREGADO PARA HTMX TARGET -->
         <main id="main-content" class="fade-in">
+            <div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1080"></div>
             {% if messages %}
-                <div class="mb-3">
+            <script>
+              (function(){
+                const container = document.getElementById('toastContainer');
                 {% for message in messages %}
-                    <div class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'warning' %}alert-warning{% elif message.tags == 'error' %}alert-danger{% else %}alert-info{% endif %} alert-dismissible fade show" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-                    </div>
+                (function(msg, tag){
+                  const el = document.createElement('div');
+                  const type = (tag === 'success') ? 'text-bg-success' : (tag === 'error' ? 'text-bg-danger' : (tag === 'warning' ? 'text-bg-warning' : 'text-bg-info'));
+                  el.className = 'toast align-items-center ' + type + ' border-0 mb-2 shadow';
+                  el.setAttribute('role', 'alert'); el.setAttribute('aria-live', 'assertive'); el.setAttribute('aria-atomic', 'true');
+                  el.innerHTML = `<div class="d-flex"><div class="toast-body fs-6">${msg.replace(/</g,'&lt;')}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>`;
+                  container.appendChild(el);
+                  const t = new bootstrap.Toast(el, { delay: 4000 });
+                  t.show();
+                  el.addEventListener('hidden.bs.toast', ()=>{ el.remove(); });
+                })({{ message|escapejs }}, '{{ message.tags }}');
                 {% endfor %}
-                </div>
+              })();
+            </script>
             {% endif %}
-            
             {% block content %}{% endblock %}
         </main>
     </div>
 
-    <div id="page-indicator" class="htmx-indicator position-fixed top-0 end-0 m-3" style="z-index:1060;">
-        <div class="spinner-border text-secondary" role="status"><span class="visually-hidden">Cargando…</span></div>
+    <div id="modals-container">
+        {% block modals %}{% endblock %}
     </div>
-    <style>
-        .htmx-indicator { display: none; }
-        .htmx-indicator.htmx-request { display: inline-block; }
-    </style>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/htmx.org@1.9.12"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const body = document.body;
-            const btn = document.getElementById('toggleSidebar');
+            const btnToggle = document.getElementById('toggleSidebar');
+            const overlay = document.getElementById('mobileOverlay');
+            
+            // Función para detectar móvil real
             const isMobile = () => window.innerWidth <= 768;
 
-            // 1. Recuperar estado colapsado visual
+            // 1. Lógica de Colapso inicial
             const collapsedPref = localStorage.getItem('sidebarCollapsed') === 'true';
-            if (collapsedPref && !isMobile()) {
-                body.classList.add('sidebar-collapsed');
-            }
+            if (collapsedPref && !isMobile()) body.classList.add('sidebar-collapsed');
 
-            if (btn) {
-                btn.addEventListener('click', function() {
+            // 2. Listener de botón
+            if (btnToggle) {
+                btnToggle.addEventListener('click', function() {
                     if (isMobile()) {
                         body.classList.toggle('mobile-open');
                     } else {
@@ -385,63 +340,91 @@
                 });
             }
 
-            // 2. Cerrar sidebar en móvil al hacer clic fuera
-            document.querySelector('main').addEventListener('click', function() {
-                if (isMobile() && body.classList.contains('mobile-open')) {
+            // 3. Listener de Overlay (Cerrar en móvil)
+            if (overlay) overlay.addEventListener('click', function() { body.classList.remove('mobile-open'); });
+
+            // ✅ 4. LISTENER DE RESIZE (ARREGLA EL BUG DEL ESTADO FANTASMA)
+            window.addEventListener('resize', function() {
+                if (isMobile()) {
+                    // Si pasamos a móvil, quitamos el colapsado de escritorio para evitar conflictos
+                    body.classList.remove('sidebar-collapsed');
+                } else {
+                    // Si volvemos a escritorio, quitamos el estado "abierto" de móvil
                     body.classList.remove('mobile-open');
+                    // Y restauramos la preferencia de colapsado si existía
+                    if (localStorage.getItem('sidebarCollapsed') === 'true') {
+                        body.classList.add('sidebar-collapsed');
+                    }
                 }
             });
 
-            // Tooltips
             const initTooltips = () => {
-                const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-                tooltipTriggerList.forEach(function (tooltipTriggerEl) { new bootstrap.Tooltip(tooltipTriggerEl); });
+                [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]')).forEach(el => new bootstrap.Tooltip(el));
             };
             initTooltips();
 
-            // ✅ 3. LOGICA DE MENÚ ACTIVO + HTMX
-            // Función para resaltar el menú basado en la URL actual
             function updateActiveMenu() {
                 const path = window.location.pathname;
-                
-                // Limpiar activos previos
-                document.querySelectorAll('.sidebar .nav-link').forEach(el => el.classList.remove('active'));
+                document.querySelectorAll('.sidebar .nav-link').forEach(el => { el.classList.remove('active'); el.setAttribute('aria-expanded', 'false'); });
                 document.querySelectorAll('.sidebar .collapse').forEach(el => el.classList.remove('show'));
                 
-                // Buscar enlace que coincida con la URL
-                // Usamos path exacto o comprobamos si empieza con (para sub-urls)
-                const activeLink = document.querySelector(`.sidebar .nav-link[href="${path}"]`);
-                
+                let activeLink = document.querySelector(`.sidebar .nav-link[href="${path}"]`);
+                if (!activeLink && path.length > 1) activeLink = document.querySelector(`.sidebar .nav-link[href^="${path}"]`);
+
                 if (activeLink) {
                     activeLink.classList.add('active');
-                    
-                    // Abrir el acordeón padre si existe
                     const parentCollapse = activeLink.closest('.collapse');
                     if (parentCollapse) {
                         parentCollapse.classList.add('show');
-                        // Resaltar también el padre
                         const parentTrigger = document.querySelector(`[href="#${parentCollapse.id}"]`);
-                        if (parentTrigger) parentTrigger.classList.add('active'); // Opcional: estilo distinto para padre
+                        if (parentTrigger) {
+                            parentTrigger.setAttribute('aria-expanded', 'true');
+                            parentTrigger.classList.add('text-white');
+                        }
                     }
                 }
-                
-                // En móvil, cerrar sidebar después de navegar
-                if (isMobile() && body.classList.contains('mobile-open')) {
-                    body.classList.remove('mobile-open');
-                }
+                if (isMobile() && body.classList.contains('mobile-open')) body.classList.remove('mobile-open');
             }
 
-            // Ejecutar al cargar la primera vez
             updateActiveMenu();
-
-            // ✅ Ejecutar después de cada navegación HTMX
-            document.body.addEventListener('htmx:afterOnLoad', function(evt) {
-                // Reinicializar tooltips o scripts necesarios en el nuevo contenido main
+            document.body.addEventListener('htmx:afterOnLoad', function() {
                 initTooltips();
                 updateActiveMenu();
+                if(isMobile()) window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            document.body.addEventListener('close-modal', function(){
+              try {
+                const openModal = document.querySelector('.modal.show');
+                if (openModal) {
+                  const modal = bootstrap.Modal.getInstance(openModal) || new bootstrap.Modal(openModal);
+                  modal.hide();
+                }
+              } catch(e){}
             });
         });
     </script>
     {% block scripts %}{% endblock %}
+
+    <script>
+         // Escuchar el evento 'close-modal' que envía tu vista de Django
+        document.body.addEventListener('close-modal', function() {
+             // Buscar todos los modales abiertos
+            const modales = document.querySelectorAll('.modal.show');
+            modales.forEach(modalEl => {
+                 // Usar la instancia de Bootstrap para cerrarlos
+                const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                if (modalInstance) {
+                    modalInstance.hide();
+            }  
+        });
+    });
+
+    // Opcional: Escuchar 'show-success' si usas Toasts de Bootstrap
+    document.body.addEventListener('show-success', function() {
+      // Aquí podrías disparar tu lógica de notificaciones si la tienes
+      // Ejemplo: new bootstrap.Toast(document.getElementById('miToast')).show();
+    });
+    </script>
 </body>
 </html>

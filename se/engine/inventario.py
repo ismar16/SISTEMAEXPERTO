@@ -7,6 +7,7 @@ import math
 
 # Modelos
 from inventario.models import Producto, AlertaStock, KardexMovimiento, ProductoProveedor
+from django.conf import settings
 
 class StockFact(Fact):
     """
@@ -32,27 +33,22 @@ class InventarioEngine(KnowledgeEngine):
     # ROP = (Consumo Diario * Lead Time) + Stock Seguridad
     @Rule(AS.f << StockFact(nombre=MATCH.n, stock_actual=MATCH.s, consumo_diario=MATCH.cd, 
                             lead_time=MATCH.lt, stock_en_transito=MATCH.transit),
-          TEST(lambda s, cd, lt, transit: (s + transit) < ((cd * lt) + (cd * 3)))) # (cd*3) es un buffer de 3 días
+          TEST(lambda s, cd, lt, transit: (s + transit) < ((cd * lt) + (cd * max(float(getattr(settings, 'INV_SAFETY_STOCK_FACTOR', 0.5)) * 6, 1)))))
     def riesgo_quiebre_stock(self, f, n, s, cd, lt, transit):
-        # Cálculo del stock necesario para cubrir el ciclo del proveedor
         demanda_ciclo = cd * lt
-        stock_seguridad = cd * 3  # Buffer simple de 3 días (puede ser más complejo)
+        stock_seguridad = cd * max(float(getattr(settings, 'INV_SAFETY_STOCK_FACTOR', 0.5)) * 6, 1)
         punto_reorden = demanda_ciclo + stock_seguridad
         
         sugerido_compra = math.ceil(punto_reorden - (s + transit))
         
         if sugerido_compra > 0:
-            detalle = (
-                f"Ritmo de salida: {cd:.2f} u/día. El proveedor tarda {lt} días. "
-                f"Stock actual ({s}) + Tránsito ({transit}) es insuficiente para cubrir la demanda prevista. "
-                f"Comprar al menos {sugerido_compra} unidades inmediatamente."
-            )
             self.recomendaciones.append({
                 'titulo': f"⚠️ Riesgo de Quiebre: {n}",
-                'detalle': detalle,
                 'accion': 'crear_oc', # Sugerencia para UI
                 'producto_id': f['producto_id'],
-                'cantidad': sugerido_compra
+                'cantidad': sugerido_compra,
+                'dias_cobertura': int((s + transit) / cd) if cd > 0 else 0,
+                'punto_reorden': int(punto_reorden)
             })
 
     # --- REGLA 2: Sobre-Stock (Dinero estancado) ---
@@ -61,25 +57,17 @@ class InventarioEngine(KnowledgeEngine):
           TEST(lambda s, cd: cd > 0 and (s / cd) > 60))
     def deteccion_sobrestock(self, n, s, cd):
         dias_cobertura = int(s / cd)
-        detalle = (
-            f"Tienes stock para {dias_cobertura} días al ritmo actual ({cd:.2f} u/día). "
-            "Considera lanzar una oferta o no reponer en mucho tiempo para liberar flujo de caja."
-        )
         self.recomendaciones.append({
             'titulo': f"📉 Exceso de Stock: {n}",
-            'detalle': detalle,
-            'accion': 'oferta'
+            'accion': 'oferta',
+            'dias_cobertura': dias_cobertura
         })
 
     # --- REGLA 3: Productos "Muertos" ---
     @Rule(AS.f << StockFact(nombre=MATCH.n, stock_actual=MATCH.s, consumo_diario=MATCH.cd),
           TEST(lambda s, cd: s > 5 and cd == 0)) # Tiene stock pero 0 movimiento
     def producto_hueso(self, n, s):
-        self.recomendaciones.append({
-            'titulo': f"☠️ Producto Estancado: {n}",
-            'detalle': f"Hay {s} unidades y 0 movimiento en los últimos 30 días. Revisar precio o visibilidad.",
-            'accion': 'revisar'
-        })
+        self.recomendaciones.append({'titulo': f"☠️ Producto Estancado: {n}", 'accion': 'revisar', 'stock': int(s)})
 
 def cargar_hechos(engine: InventarioEngine):
     # 1. Obtener IDs de productos activos

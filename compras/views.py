@@ -31,6 +31,11 @@ def home(request):
         'compras_pendientes': OrdenCompra.objects.filter(estado=OrdenCompra.Estado.BORRADOR).count(),
         'compras_ordenadas': OrdenCompra.objects.filter(estado=OrdenCompra.Estado.ORDENADA).count(),
     }
+    try:
+        from pos.views import _sesion_activa
+        context['pos_sesion_activa'] = bool(_sesion_activa(request.user))
+    except Exception:
+        context['pos_sesion_activa'] = False
     return render(request, 'compras/home.html', context)
 
 
@@ -62,12 +67,30 @@ class OrdenCompraListView(LoginRequiredMixin, ListView):
             .select_related('proveedor', 'creada_por')
         )
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        try:
+            from pos.views import _sesion_activa
+            ctx['pos_sesion_activa'] = bool(_sesion_activa(self.request.user))
+        except Exception:
+            ctx['pos_sesion_activa'] = False
+        return ctx
+
 
 class OrdenCompraCreateView(LoginRequiredMixin, CreateView):
     model = OrdenCompra
     form_class = OrdenCompraForm
     template_name = 'compras/orden_form.html'
     success_url = reverse_lazy('compras_ordenes')
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        try:
+            from pos.views import _sesion_activa
+            ctx['pos_sesion_activa'] = bool(_sesion_activa(self.request.user))
+        except Exception:
+            ctx['pos_sesion_activa'] = False
+        return ctx
 
     def form_valid(self, form):
         form.instance.creada_por = self.request.user
@@ -89,6 +112,7 @@ class OrdenCompraCreateView(LoginRequiredMixin, CreateView):
                     producto_id = int(it.get('producto_id'))
                     cantidad = int(it.get('cantidad', 1))
                     costo = float(it.get('costo', 0))
+                    precio_venta = float(it.get('precio_venta', 0) or 0)
                 except (TypeError, ValueError):
                     continue
                 try:
@@ -104,13 +128,37 @@ class OrdenCompraCreateView(LoginRequiredMixin, CreateView):
                     total_costo=total_costo,
                 )
                 subtotal += total_costo
-        # Impuestos simples 18% IGV
-        impuestos = round(subtotal * 0.18, 2)
-        total = round(subtotal + impuestos, 2)
+                # Actualizar precios asociados
+                try:
+                    if precio_venta and precio_venta > 0 and float(getattr(producto, 'precio_venta_sugerido', 0) or 0) != precio_venta:
+                        producto.precio_venta_sugerido = precio_venta
+                        producto.save(update_fields=['precio_venta_sugerido'])
+                    if self.object and self.object.proveedor_id:
+                        pp, _ = ProductoProveedor.objects.get_or_create(producto=producto, proveedor_id=self.object.proveedor_id)
+                        from decimal import Decimal
+                        nuevo = Decimal(str(costo))
+                        pp.precio_compra_anterior = pp.precio_compra or 0
+                        pp.precio_compra = nuevo
+                        pp.save(update_fields=['precio_compra', 'precio_compra_anterior'])
+                except Exception:
+                    pass
+        # Impuestos con porcentaje configurable y descuento
+        try:
+            pct = float(form.cleaned_data.get('impuesto_porcentaje') or 0)
+        except Exception:
+            pct = 0.0
+        try:
+            desc = float(form.cleaned_data.get('descuento_monto') or 0)
+        except Exception:
+            desc = 0.0
+        impuestos = round(subtotal * (pct/100.0), 2)
+        total = round(max(subtotal + impuestos - desc, 0), 2)
         OrdenCompra.objects.filter(pk=self.object.pk).update(
             subtotal=subtotal,
             impuestos=impuestos,
             total=total,
+            impuesto_porcentaje=pct,
+            descuento_monto=desc,
         )
         return response
 
@@ -124,19 +172,45 @@ class OrdenCompraUpdateView(LoginRequiredMixin, UpdateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         try:
+            from predicciones.models import RecomendacionCompra
+        except Exception:
+            RecomendacionCompra = None
+        try:
             items_existentes = [
                 {
                     'producto_id': it.producto_id,
                     'nombre': it.producto.nombre,
                     'cantidad': int(it.cantidad or 1),
                     'costo': float(it.costo_unitario or 0),
+                    'precio_venta': float(getattr(it.producto, 'precio_venta_sugerido', 0) or 0),
                 }
                 for it in self.object.items.select_related('producto').all()
             ]
         except Exception:
             items_existentes = []
-        import json
-        ctx['items_existentes_json'] = json.dumps(items_existentes)
+        ctx['items_existentes'] = items_existentes
+        try:
+            if RecomendacionCompra and items_existentes:
+                ids = [it['producto_id'] for it in items_existentes]
+                suger = (
+                    RecomendacionCompra.objects
+                    .select_related('producto')
+                    .filter(producto_id__in=ids, horizonte__in=['semana', 'mes'])
+                    .order_by('-cantidad_sugerida')
+                )
+                ctx['sugerencias_compra'] = [
+                    {
+                        'producto_id': s.producto_id,
+                        'nombre': getattr(s.producto, 'nombre', ''),
+                        'cantidad_sugerida': int(getattr(s, 'cantidad_sugerida', 0) or 0),
+                        'horizonte': getattr(s, 'horizonte', ''),
+                    }
+                    for s in suger
+                ]
+            else:
+                ctx['sugerencias_compra'] = []
+        except Exception:
+            ctx['sugerencias_compra'] = []
         try:
             serial_count = sum(
                 1 for it in self.object.items.select_related('producto').all()
@@ -145,30 +219,46 @@ class OrdenCompraUpdateView(LoginRequiredMixin, UpdateView):
         except Exception:
             serial_count = 0
         ctx['serial_items_count'] = serial_count
+        try:
+            from pos.views import _sesion_activa
+            ctx['pos_sesion_activa'] = bool(_sesion_activa(self.request.user))
+        except Exception:
+            ctx['pos_sesion_activa'] = False
         return ctx
 
     def form_valid(self, form):
+        accion = (self.request.POST.get('accion_guardar') or '').strip()
         # Si se marca como recibida y aún no tenía fecha_recibida, registrarla
         from django.utils import timezone
         was_received = bool(self.object.fecha_recibida)
         new_estado = form.cleaned_data.get('estado')
+        # Forzar recepción si viene desde toolbar "recibir_pagar"
+        if accion == 'recibir_pagar' and not was_received:
+            form.instance.estado = OrdenCompra.Estado.RECIBIDA
+            new_estado = OrdenCompra.Estado.RECIBIDA
         # Actualizar items si se envía items_json
         items_json = self.request.POST.get('items_json') or ''
-        if items_json:
+        if items_json and items_json.strip() and items_json.strip() != '[]':
             try:
                 items = json.loads(items_json)
             except json.JSONDecodeError:
                 items = []
-            try:
-                self.object.items.all().delete()
-            except Exception:
-                pass
+            if items:
+                # Evitar modificar ítems cuando la orden ya fue recibida
+                if self.object.estado == OrdenCompra.Estado.RECIBIDA:
+                    items = []
+                else:
+                    try:
+                        self.object.items.all().delete()
+                    except Exception:
+                        pass
             subtotal = 0.0
             for it in items:
                 try:
                     producto_id = int(it.get('producto_id'))
                     cantidad = int(it.get('cantidad', 1))
                     costo = float(it.get('costo', 0))
+                    precio_venta = float(it.get('precio_venta', 0) or 0)
                 except (TypeError, ValueError):
                     continue
                 total_costo = round(costo * cantidad, 2)
@@ -180,39 +270,95 @@ class OrdenCompraUpdateView(LoginRequiredMixin, UpdateView):
                     total_costo=total_costo,
                 )
                 subtotal += total_costo
-            impuestos = round(subtotal * 0.18, 2)
-            total = round(subtotal + impuestos, 2)
+                # Actualizar precios asociados
+                try:
+                    producto = Producto.objects.get(pk=producto_id)
+                    if precio_venta and precio_venta > 0 and float(getattr(producto, 'precio_venta_sugerido', 0) or 0) != precio_venta:
+                        producto.precio_venta_sugerido = precio_venta
+                        producto.save(update_fields=['precio_venta_sugerido'])
+                    if self.object and self.object.proveedor_id:
+                        pp, _ = ProductoProveedor.objects.get_or_create(producto_id=producto_id, proveedor_id=self.object.proveedor_id)
+                        from decimal import Decimal
+                        nuevo = Decimal(str(costo))
+                        pp.precio_compra_anterior = pp.precio_compra or 0
+                        pp.precio_compra = nuevo
+                        pp.save(update_fields=['precio_compra', 'precio_compra_anterior'])
+                except Exception:
+                    pass
+            # Calcular impuestos con porcentaje configurable y aplicar descuento
+            try:
+                pct = float(form.cleaned_data.get('impuesto_porcentaje') or self.object.impuesto_porcentaje or 0)
+            except Exception:
+                pct = float(self.object.impuesto_porcentaje or 0)
+            try:
+                desc = float(form.cleaned_data.get('descuento_monto') or self.object.descuento_monto or 0)
+            except Exception:
+                desc = float(self.object.descuento_monto or 0)
+            # Fallback: si subtotal quedó en 0 pero hay ítems en DB, recalcular
+            try:
+                if subtotal == 0:
+                    from django.db.models import Sum
+                    calc = self.object.items.aggregate(s=Sum('total_costo'))
+                    subtotal = float(calc.get('s') or 0)
+            except Exception:
+                pass
+            impuestos = round(subtotal * (pct/100.0), 2)
+            total = round(max(subtotal + impuestos - desc, 0), 2)
             self.object.subtotal = subtotal
             self.object.impuestos = impuestos
             self.object.total = total
-            self.object.save(update_fields=['subtotal', 'impuestos', 'total'])
+            self.object.impuesto_porcentaje = pct
+            self.object.descuento_monto = desc
+            self.object.save(update_fields=['subtotal', 'impuestos', 'total', 'impuesto_porcentaje', 'descuento_monto'])
         # No forzar redirección a captura por estado; se usa el modal manualmente
         if new_estado == OrdenCompra.Estado.RECIBIDA and not was_received:
             form.instance.fecha_recibida = timezone.now()
             response = super().form_valid(form)
-            # Primera recepción: crear artículos de inventario y kardex por cada ítem (sin IMEI/Color)
+            # Recepción: crear artículos de inventario y kardex SOLO para productos sin serial
             from inventario.models import KardexMovimiento, ArticuloInventario
-            for it in self.object.items.all():
-                for _ in range(it.cantidad):
+            from decimal import Decimal
+            for it in self.object.items.select_related('producto').all():
+                if getattr(it.producto, 'usa_serial', False):
+                    # Los serializados se registran en la captura de IMEIs
+                    continue
+                for _ in range(int(it.cantidad or 0)):
                     ArticuloInventario.objects.create(
                         producto=it.producto,
                         costo_adquisicion=it.costo_unitario,
                         condicion=ArticuloInventario.Condicion.NUEVO,
                         orden_compra=self.object,
                     )
+                # Kardex con saldo y costo promedio
+                ultimo = KardexMovimiento.objects.filter(producto=it.producto).order_by('-fecha', '-id').first()
+                prev_saldo = int(getattr(ultimo, 'saldo_cantidad_resultante', 0) or 0)
+                prev_cpp = float(getattr(ultimo, 'costo_promedio_resultante', 0) or 0)
+                nuevo_saldo = prev_saldo + int(it.cantidad or 0)
+                try:
+                    nuevo_cpp = ((prev_cpp * prev_saldo) + (float(it.costo_unitario) * int(it.cantidad or 0))) / max(nuevo_saldo, 1)
+                except Exception:
+                    nuevo_cpp = float(it.costo_unitario or 0)
                 KardexMovimiento.objects.create(
                     producto=it.producto,
                     tipo=KardexMovimiento.Tipo.ENTRADA_COMPRA,
-                    cantidad=it.cantidad,
-                    costo_unitario=it.costo_unitario,
-                    costo_total=it.total_costo,
+                    cantidad=int(it.cantidad or 0),
+                    costo_unitario=Decimal(str(it.costo_unitario)),
+                    costo_total=Decimal(str(it.total_costo)),
                     referencia_modelo='OrdenCompra',
                     referencia_id=self.object.id,
                     notas='Recepción de orden de compra',
+                    saldo_cantidad_resultante=nuevo_saldo,
+                    costo_promedio_resultante=nuevo_cpp,
                 )
             return response
         # Otro caso: solo guardar cambios sin tocar kardex/stock
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        if accion == 'recibir_pagar':
+            try:
+                from django.urls import reverse
+                return redirect(reverse('compras_orden_facturar', args=[self.object.id]))
+            except Exception:
+                pass
+        return response
 
 
 @login_required
@@ -314,7 +460,14 @@ def capturar_imei_compra(request, pk):
         oc.fecha_recibida = timezone.now()
         oc.save(update_fields=['estado', 'fecha_recibida'])
         messages.success(request, f"OC #{oc.id} recibida y artículos serializados registrados.")
-        return redirect('compras_ordenes')
+        modal_resp = render(request, 'compras/capturar_imei_modal.html', {
+            'orden': oc,
+            'serial_items': [],
+            'colores_def': COLORES_DEF,
+            'non_serial_count': 0,
+        })
+        modal_resp['HX-Trigger'] = 'orden-recibida, close-modal, show-success'
+        return modal_resp
     serial_items_ctx = [{'item': it, 'rango': list(range(1, int(it.cantidad or 0) + 1))} for it in serial_items]
     non_serial_count = sum(int(it.cantidad or 0) for it in items if not getattr(it.producto, 'usa_serial', False))
     return render(request, 'compras/capturar_imei.html', {'orden': oc, 'serial_items': serial_items_ctx, 'colores_def': COLORES_DEF, 'non_serial_count': non_serial_count})
@@ -395,10 +548,13 @@ def buscar_productos_compra(request):
             'id': p.id,
             'sku': p.sku,
             'nombre': p.nombre,
+            'marca': getattr(p, 'marca', '') or '',
+            'categoria': getattr(getattr(p, 'categoria', None), 'nombre', '') or '',
             'stock': int(getattr(p, 'stock_disponible_count', getattr(p, 'stock_disponible', 0)) or 0),
             'costo': float(costos_map.get(p.id, getattr(p, 'costo_adquisicion', 0) or 0)),
             'serial': bool(getattr(p, 'usa_serial', False)),
             'asociado': (p.id in asociados) if proveedor_id else True,
+            'precio_venta': float(getattr(p, 'precio_venta_sugerido', 0) or 0),
         }
         for p in productos_qs.order_by('nombre')[:100]
     ]
@@ -418,14 +574,42 @@ def buscar_productos_compra(request):
 @login_required
 def facturar_compra(request, pk):
     from .services import facturar_compra_en_caja
+    from django.urls import reverse
+    pago_con_raw = request.GET.get('pago_con') or request.POST.get('pago_con')
+    try:
+        pago_con = float(pago_con_raw) if pago_con_raw else None
+    except (TypeError, ValueError):
+        pago_con = None
     estado, deficit = facturar_compra_en_caja(request, int(pk))
     if estado == 'facturada':
         if deficit and deficit > 0:
             messages.info(request, f"Se generó automáticamente una solicitud de capital por C$ {deficit} para cubrir el déficit.")
         messages.success(request, f"Compra OC #{pk} facturada en caja.")
+        oc = get_object_or_404(OrdenCompra, pk=pk)
+        cambio = None
+        if pago_con is not None:
+            try:
+                cambio = max(pago_con - float(oc.total or 0), 0.0)
+            except Exception:
+                cambio = None
+        url = reverse('compras_ticket', args=[pk])
+        params = []
+        if (request.GET.get('print') == '1') or (request.POST.get('print') == '1'):
+            params.append('print=1')
+        if pago_con is not None:
+            params.append(f"pago_con={pago_con}")
+        if cambio is not None:
+            params.append(f"cambio={cambio}")
+        if params:
+            url = f"{url}?" + "&".join(params)
+        return redirect(url)
     elif estado == 'autorizacion_creada':
-        messages.warning(request, f"Fondos insuficientes en su caja. Se solicitó autorización para la OC #{pk}.")
-    return redirect('compras_ordenes')
+        messages.error(request, "no tienes fondos suficientes para esta compra")
+    elif estado == 'sin_sesion':
+        messages.error(request, "No tienes una caja abierta para realizar el pago.")
+    elif estado == 'falta_imei':
+        messages.error(request, "Debes capturar todos los IMEIs antes de pagar.")
+    return redirect('compras_orden_editar', pk=pk)
 
 
 @login_required
@@ -489,3 +673,53 @@ def capturar_imei_modal(request, pk):
     non_serial_count = sum(int(it.cantidad or 0) for it in items if not getattr(it.producto, 'usa_serial', False))
     return render(request, 'compras/capturar_imei_modal.html', {'orden': oc, 'serial_items': serial_items_ctx, 'colores_def': COLORES_DEF, 'non_serial_count': non_serial_count})
 logger = logging.getLogger(__name__)
+@login_required
+def orden_compra_toolbar(request, pk):
+    oc = get_object_or_404(OrdenCompra.objects.select_related('proveedor'), pk=pk)
+    preview_estado = (request.GET.get('estado') or '').strip()
+    if preview_estado in [OrdenCompra.Estado.BORRADOR, OrdenCompra.Estado.ORDENADA, OrdenCompra.Estado.RECIBIDA, OrdenCompra.Estado.CANCELADA]:
+        try:
+            oc.estado = preview_estado
+        except Exception:
+            pass
+    items = list(oc.items.select_related('producto').all())
+    serial_items_count = sum(1 for it in items if getattr(it.producto, 'usa_serial', False))
+    imeis_completos = True
+    if serial_items_count:
+        try:
+            from inventario.models import ArticuloInventario
+            for it in items:
+                if getattr(it.producto, 'usa_serial', False):
+                    req = int(it.cantidad or 0)
+                    cur = ArticuloInventario.objects.filter(orden_compra=oc, producto=it.producto).count()
+                    if cur < req:
+                        imeis_completos = False
+                        break
+        except Exception:
+            imeis_completos = False
+    try:
+        from pos.views import _sesion_activa
+        pos_sesion_activa = bool(_sesion_activa(request.user))
+    except Exception:
+        pos_sesion_activa = False
+    return render(request, 'compras/orden_toolbar.html', {
+        'object': oc,
+        'serial_items_count': serial_items_count,
+        'pos_sesion_activa': pos_sesion_activa,
+        'imeis_completos': imeis_completos,
+    })
+
+@login_required
+def ticket_compra(request, pk):
+    oc = get_object_or_404(OrdenCompra.objects.select_related('proveedor'), pk=pk)
+    if not getattr(oc, 'facturada_en_caja', False):
+        messages.warning(request, "Esta compra aún no ha sido pagada/facturada.")
+    context = {
+        'orden': oc,
+        'items': oc.items.select_related('producto').all(),
+        'usuario': request.user,
+        'auto_print': request.GET.get('print') == '1',
+        'pago_con': request.GET.get('pago_con'),
+        'cambio': request.GET.get('cambio'),
+    }
+    return render(request, 'compras/ticket_compra.html', context)

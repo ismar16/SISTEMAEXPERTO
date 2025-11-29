@@ -22,3 +22,5 @@ class CorsMiddleware:
         if request.method == 'OPTIONS' and 'Access-Control-Allow-Origin' in response.headers:
             response.status_code = 200
         return response
+
+

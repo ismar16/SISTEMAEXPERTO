@@ -1,5 +1,6 @@
 from django.contrib import admin
 from .models import SesionCaja, Venta, VentaItem, MovimientoCaja, Caja
+from .models import CajaSaldo
 
 
 class VentaItemInline(admin.TabularInline):
@@ -31,3 +32,8 @@ class CajaAdmin(admin.ModelAdmin):
     list_display = ("id", "nombre", "es_principal", "activa", "asignada_a")
     list_filter = ("es_principal", "activa")
     search_fields = ("nombre",)
+
+
+@admin.register(CajaSaldo)
+class CajaSaldoAdmin(admin.ModelAdmin):
+    list_display = ("caja", "saldo_actual", "ultima_actualizacion")

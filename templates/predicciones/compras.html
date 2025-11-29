@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Compras Recomendadas{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Compras recomendadas</h2>
+  <form class="d-flex gap-2" method="get">
+    <input type="text" name="q" value="{{ f_q }}" class="form-control" placeholder="Buscar producto o SKU" style="max-width: 240px;">
+    <select name="h" class="form-select" style="max-width: 160px;">
+      <option value="semana" {% if f_h == 'semana' %}selected{% endif %}>Semana</option>
+      <option value="mes" {% if f_h == 'mes' %}selected{% endif %}>Mes</option>
+      <option value="semestre" {% if f_h == 'semestre' %}selected{% endif %}>Semestre</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Ver</button>
+  </form>
+ </div>
+
+<div class="alert alert-success">Cantidad sugerida: unidades sugeridas para reponer según la demanda y el stock actual.</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th class="text-end">Periodo</th>
+          <th class="text-end">Cantidad sugerida</th>
+          <th>Motivo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rc in recomendaciones %}
+        <tr>
+          <td>{{ rc.producto.nombre }}</td>
+          <td class="text-end">{{ rc.horizonte }}</td>
+          <td class="text-end">{{ rc.cantidad_sugerida }}</td>
+          <td>{{ rc.justificacion }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-muted">Sin datos</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+ </div>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Movimientos de Caja{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold text-dark mb-0">Movimientos de Caja</h3>
+    <p class="text-muted small mb-0">{{ caja.nombre }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'pos_cajas_admin' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver</a>
+    <a href="{% url 'pos_caja_movimientos_export' caja.id %}?desde={{ f_desde }}&hasta={{ f_hasta }}&tipo={{ f_tipo }}&concepto={{ f_concepto }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</a>
+  </div>
+  </div>
+
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label small">Desde</label>
+        <input type="date" name="desde" value="{{ f_desde }}" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Hasta</label>
+        <input type="date" name="hasta" value="{{ f_hasta }}" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Tipo</label>
+        <select name="tipo" class="form-select">
+          <option value="">Todos</option>
+          <option value="ingreso" {% if f_tipo == 'ingreso' %}selected{% endif %}>Ingreso</option>
+          <option value="egreso" {% if f_tipo == 'egreso' %}selected{% endif %}>Egreso</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Concepto</label>
+        <select name="concepto" class="form-select">
+          <option value="">Todos</option>
+          {% for val, label in concepto_choices %}
+          <option value="{{ val }}" {% if f_concepto == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 align-self-end">
+        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-filter"></i> Aplicar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="bg-light">
+            <tr>
+              <th class="ps-4">Fecha</th>
+              <th>Tipo</th>
+              <th>Concepto</th>
+              <th>Usuario</th>
+              <th class="text-end pe-4">Monto</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in movimientos %}
+            <tr>
+              <td class="ps-4">{{ m.fecha|date:"d/m/Y H:i" }}</td>
+              <td>
+                {% if m.tipo == 'ingreso' %}
+                  <span class="badge bg-success">Ingreso</span>
+                {% else %}
+                  <span class="badge bg-danger">Egreso</span>
+                {% endif %}
+              </td>
+              <td>{{ m.get_concepto_display }}</td>
+              <td>{{ m.usuario.username }}</td>
+              <td class="text-end pe-4">C$ {{ m.monto }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">Sin movimientos</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="bg-light">
+              <td class="ps-4 fw-bold">Totales</td>
+              <td colspan="2"></td>
+              <td class="fw-bold">Ingresos</td>
+              <td class="text-end pe-4 fw-bold">C$ {{ ingresos_total }}</td>
+            </tr>
+            <tr class="bg-light">
+              <td class="ps-4"></td>
+              <td colspan="2"></td>
+              <td class="fw-bold">Egresos</td>
+              <td class="text-end pe-4 fw-bold">C$ {{ egresos_total }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-body">
+        <h6 class="text-muted fw-bold small mb-3">Resumen</h6>
+        <div class="d-flex justify-content-between mb-2">
+          <span class="fw-medium">Ingresos</span>
+          <span class="fw-bold text-success">C$ {{ ingresos_total }}</span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="fw-medium">Egresos</span>
+          <span class="fw-bold text-danger">C$ {{ egresos_total }}</span>
+        </div>
+        <hr>
+        <div class="d-flex justify-content-between">
+          <span class="fw-medium">Saldo actual</span>
+          <span class="fw-bold">C$ {{ saldo_actual }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

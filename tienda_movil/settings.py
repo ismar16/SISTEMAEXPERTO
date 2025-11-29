@@ -63,6 +63,8 @@ INSTALLED_APPS = [
     'compras',
     'usuarios',
     'se',
+    'predicciones',
+    'reportes',
 ]
 
 MIDDLEWARE = [
@@ -98,18 +100,19 @@ TEMPLATES = [
 WSGI_APPLICATION = 'tienda_movil.wsgi.application'
 
 
+# settings.py
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': os.environ.get('DB_NAME', 'mi_tienda_bd'),
-        'USER': os.environ.get('DB_USER', 'root'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', '202520'),
-        'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
-        'PORT': os.environ.get('DB_PORT', '3306'),
+        'NAME': 'mitienda_db',  # <--- EL NOMBRE EXACTO DE TU BD EN MYSQL
+        'USER': 'root',                # <--- TU USUARIO (usualmente root)
+        'PASSWORD': '202520',                # <--- TU CONTRASEÑA (déjala vacía si no tienes)
+        'HOST': 'localhost',           # O la IP si es remoto
+        'PORT': '3306',
         'OPTIONS': {
-            'charset': 'utf8mb4',
+            'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
         },
-        'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '300')),
     }
 }
 
@@ -163,6 +166,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # La vista dashboard requiere login; define URL de login por defecto
 LOGIN_URL = 'usuarios_login'
 LOGIN_REDIRECT_URL = 'dashboard'
+
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
 # Logging básico para depurar en desarrollo y registrar warnings/errores en producción
 LOGGING = {
@@ -219,3 +224,4 @@ INV_MINIMO_POR_CATEGORIA = {
 TALLER_DIAS_MAX_ALTA = int(os.environ.get('TALLER_DIAS_MAX_ALTA', '2'))
 TALLER_DIAS_MAX_MEDIA = int(os.environ.get('TALLER_DIAS_MAX_MEDIA', '4'))
 TALLER_DIAS_MAX_BAJA = int(os.environ.get('TALLER_DIAS_MAX_BAJA', '6'))
+

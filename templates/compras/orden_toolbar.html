@@ -1,0 +1,78 @@
+{% if object.estado == 'borrador' or object.estado == 'ordenada' %}
+  <button type="submit" name="accion_guardar" value="guardar" class="btn btn-light border">
+    <i class="bi bi-save"></i> Guardar Cambios
+  </button>
+  {% if object.estado != 'recibida' %}
+    {% if pos_sesion_activa %}
+      <button type="submit" name="accion_guardar" value="recibir_pagar" class="btn btn-success fw-bold px-4">
+        <i class="bi bi-box-seam me-2"></i><i class="bi bi-arrow-right"></i><i class="bi bi-cash-coin ms-2"></i> Recibir y Pagar Ahora
+      </button>
+    {% else %}
+      <button type="button" class="btn btn-success fw-bold px-4 disabled" aria-disabled="true">
+        <i class="bi bi-box-seam me-2"></i><i class="bi bi-arrow-right"></i><i class="bi bi-cash-coin ms-2"></i> Recibir y Pagar Ahora
+      </button>
+    {% endif %}
+  {% endif %}
+{% endif %}
+
+{% if object.estado == 'recibida' %}
+  {% if not pos_sesion_activa %}
+    <div class="alert alert-warning small mb-2">Abra su caja en POS para poder pagar esta compra.</div>
+  {% endif %}
+  {% if serial_items_count %}
+    <button type="button" class="btn btn-outline-primary"
+            hx-get="{% url 'compras_orden_modal_capturar_imei' object.id %}"
+            hx-target="#capturaImeisModalContent" data-bs-toggle="modal" data-bs-target="#capturaImeisModal">
+      <i class="bi bi-upc-scan"></i> Capturar IMEIs
+    </button>
+  {% endif %}
+  {% if not object.facturada_en_caja and pos_sesion_activa and (not serial_items_count or imeis_completos) %}
+    <div class="row g-2 mb-2">
+      <div class="col-6">
+        <label class="form-label small fw-bold text-muted">Paga con</label>
+        <div class="input-group input-group-sm">
+          <span class="input-group-text">C$</span>
+          <input type="number" step="0.01" id="pago_con_compra" class="form-control">
+        </div>
+      </div>
+      <div class="col-6">
+        <label class="form-label small fw-bold text-muted">Cambio</label>
+        <input type="text" id="cambio_display_compra" class="form-control form-control-sm bg-light" readonly value="C$ 0.00">
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'compras_orden_facturar' object.id %}" class="btn btn-success fw-bold px-4 position-relative" id="btnPagarAhora">
+        <i class="bi bi-cash-coin me-2"></i> Pagar ahora (C$ {{ object.total }})
+        <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle">
+          <span class="visually-hidden">Acción requerida</span>
+        </span>
+      </a>
+      <a href="{% url 'compras_orden_facturar' object.id %}" class="btn btn-outline-dark" id="btnPagarImprimir">
+        <i class="bi bi-printer me-2"></i> Pagar e Imprimir Ticket
+      </a>
+    </div>
+  {% elif not object.facturada_en_caja and pos_sesion_activa and serial_items_count and not imeis_completos %}
+    <div class="alert alert-danger small mb-2">Debe capturar todos los IMEIs antes de pagar.</div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-success fw-bold px-4 disabled" aria-disabled="true" tabindex="-1">
+        <i class="bi bi-cash-coin me-2"></i> Pagar ahora
+      </a>
+      <a class="btn btn-outline-dark disabled" aria-disabled="true" tabindex="-1">
+        <i class="bi bi-printer me-2"></i> Pagar e Imprimir Ticket
+      </a>
+    </div>
+  {% elif not object.facturada_en_caja and not pos_sesion_activa %}
+    <div class="d-flex gap-2">
+      <a class="btn btn-success fw-bold px-4 disabled" aria-disabled="true" tabindex="-1">
+        <i class="bi bi-cash-coin me-2"></i> Pagar ahora
+      </a>
+      <a class="btn btn-outline-dark disabled" aria-disabled="true" tabindex="-1">
+        <i class="bi bi-printer me-2"></i> Pagar e Imprimir Ticket
+      </a>
+    </div>
+  {% else %}
+    <a href="{% url 'compras_ticket' object.id %}" target="_blank" class="btn btn-dark">
+      <i class="bi bi-printer me-2"></i> Reimprimir Ticket
+    </a>
+  {% endif %}
+{% endif %}

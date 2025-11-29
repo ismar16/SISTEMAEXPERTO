@@ -30,6 +30,8 @@ urlpatterns = [
     path('usuarios/', include('usuarios.urls')),
     path('crm/', include('crm.urls')),
     path('se/', include('se.urls')),
+    path('predicciones/', include('predicciones.urls')),
+    path('reportes/', include('reportes.urls')),
     path('admin/', admin.site.urls),
 ]
 

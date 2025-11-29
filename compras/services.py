@@ -50,6 +50,17 @@ def facturar_compra_en_caja(request: HttpRequest, orden_id: int) -> Tuple[str, O
         return ('invalida', None)
     if oc.estado != OrdenCompra.Estado.RECIBIDA or oc.facturada_en_caja:
         return ('invalida', None)
+    try:
+        from inventario.models import ArticuloInventario
+        items = list(oc.items.select_related('producto').all())
+        for it in items:
+            if getattr(it.producto, 'usa_serial', False):
+                req = int(it.cantidad or 0)
+                cur = ArticuloInventario.objects.filter(orden_compra=oc, producto=it.producto).count()
+                if cur < req:
+                    return ('falta_imei', None)
+    except Exception:
+        pass
     sesion = _sesion_activa(request.user)
     if not sesion:
         return ('sin_sesion', None)
@@ -70,34 +81,6 @@ def facturar_compra_en_caja(request: HttpRequest, orden_id: int) -> Tuple[str, O
         oc.fecha_facturada = timezone.now()
         oc.save(update_fields=['facturada_en_caja', 'fecha_facturada'])
         return ('facturada', None)
-    try:
-        perfil = PerfilUsuario.objects.get(usuario=request.user)
-    except PerfilUsuario.DoesNotExist:
-        perfil = None
-    if perfil and perfil.rol == PerfilUsuario.Rol.ADMIN:
-        MovimientoCaja.objects.create(
-            sesion_caja=sesion,
-            usuario=request.user,
-            tipo='egreso',
-            concepto='compra',
-            monto=oc.total,
-            referencia_modelo='OrdenCompra',
-            referencia_id=oc.id,
-            notas='Egreso por compra facturada por administrador con déficit en caja.',
-        )
-        oc.facturada_en_caja = True
-        oc.fecha_facturada = timezone.now()
-        oc.save(update_fields=['facturada_en_caja', 'fecha_facturada'])
-        deficit = round(total - float(disponible or 0), 2)
-        if deficit > 0:
-            SolicitudTrasladoCaja.objects.create(
-                sesion_destino=sesion,
-                solicitante=request.user,
-                monto=deficit,
-                notas=f"Auto-solicitud de capital por déficit al facturar OC #{oc.id}",
-                estado='pendiente',
-            )
-        return ('facturada', deficit if deficit > 0 else None)
     AutorizacionCompra.objects.create(
         orden=oc,
         solicitada_por=request.user,

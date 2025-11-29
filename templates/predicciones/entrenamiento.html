@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Entrenamiento de Modelos{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Resultados de Entrenamiento</h2>
+  <div class="d-flex gap-2">
+    <form class="d-flex gap-2" method="get">
+      <input type="text" name="q" value="{{ f_q }}" class="form-control" placeholder="Buscar producto o SKU" style="max-width: 240px;">
+      <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+    </form>
+    <form method="post" action="{% url 'predicciones_entrenar_ahora' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary"><i class="bi bi-lightning"></i> Entrenar ahora</button>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>SKU</th>
+          <th>Horizonte</th>
+          <th class="text-end">Input Window</th>
+          <th class="text-end">Hidden Size</th>
+          <th class="text-end">Loss MSE</th>
+          <th class="text-end">Entrenado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows_nn %}
+        <tr>
+          <td>{{ r.producto }}</td>
+          <td>{{ r.sku }}</td>
+          <td>{{ r.horizonte }}</td>
+          <td class="text-end">{{ r.input_window }}</td>
+          <td class="text-end">{{ r.hidden_size }}</td>
+          <td class="text-end">{{ r.loss_mse|floatformat:4 }}</td>
+          <td class="text-end">{{ r.entrenado_en|date:"d/m/Y H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-muted">Sin datos NN</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+ </div>
+{% endblock %}

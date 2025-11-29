@@ -12,7 +12,7 @@ class Categoria(models.Model):
 
 
 class Producto(models.Model):
-    sku = models.CharField(max_length=100, unique=True)
+    sku = models.CharField(max_length=100, unique=True, verbose_name='Código')
     nombre = models.CharField(max_length=255, db_index=True)
     descripcion = models.TextField(blank=True)
     marca = models.CharField(max_length=100, blank=True, db_index=True)

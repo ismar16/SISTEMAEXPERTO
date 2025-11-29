@@ -25,8 +25,7 @@ class TallerPosFlowTests(TestCase):
         self.cliente = Cliente.objects.create(nombre='Cliente Test')
         self.categoria = Categoria.objects.create(nombre='Repuestos')
         self.producto = Producto.objects.create(
-            nombre='Pantalla', sku='PANT-001', categoria=self.categoria,
-            precio_venta=100, costo_adquisicion=60, stock=10
+            nombre='Pantalla', sku='PANT-001', categoria=self.categoria
         )
         self.servicio = Servicio.objects.create(nombre='Cambio de pantalla', precio=150)
 
@@ -37,7 +36,6 @@ class TallerPosFlowTests(TestCase):
             equipo_tipo='Telefono',
             problema_reportado='No enciende',
             estado=OrdenServicio.Estado.RECIBIDO,
-            costo_mano_obra=50,
         )
         OrdenServicioItem.objects.create(
             orden=orden,
@@ -57,11 +55,11 @@ class TallerPosFlowTests(TestCase):
 
     def test_editar_orden_reemplaza_lineas_y_actualiza_total(self):
         orden = self._crear_orden_inicial()
-        # Total inicial = 150 (serv) + 60 (rep) + 50 (MO) = 260
-        self.assertEqual(float(orden.total), 260.0)
+        # Total inicial = 150 (serv) + 60 (rep) = 210
+        self.assertEqual(float(orden.total), 210.0)
 
         url = reverse('taller_orden_editar', args=[orden.id])
-        # Editar: 2 servicios a 200 cada uno y 2 repuestos a 80, MO 70
+        # Editar: 2 servicios a 200 cada uno y 2 repuestos a 80
         servicios_json = [
             {'servicio_id': self.servicio.id, 'nombre': self.servicio.nombre, 'cantidad': 2, 'precio': 200}
         ]
@@ -82,7 +80,6 @@ class TallerPosFlowTests(TestCase):
             'patron': False,
             'problema_reportado': 'No enciende',
             'diagnostico_tecnico': 'Prueba',
-            'costo_mano_obra': 70,
             'items_json': self._to_json(items_json),
             'servicios_json': self._to_json(servicios_json),
         }, follow=True)
@@ -100,9 +97,8 @@ class TallerPosFlowTests(TestCase):
         self.assertEqual(float(servicio.precio_unitario), 200.0)
         self.assertEqual(int(servicio.cantidad), 2)
         self.assertEqual(float(servicio.total_precio), 400.0)
-        self.assertEqual(float(orden.costo_mano_obra), 70.0)
-        # Nuevo total = servicios 2*200=400 + repuestos 2*80=160 + MO 70 = 630
-        self.assertEqual(float(orden.total), 630.0)
+        # Nuevo total = servicios 2*200=400 + repuestos 2*80=160 = 560
+        self.assertEqual(float(orden.total), 560.0)
 
     def test_enviar_servicio_a_caja_usa_total_correcto(self):
         orden = self._crear_orden_inicial()

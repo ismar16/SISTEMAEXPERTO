@@ -4,7 +4,14 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h2 class="mb-0">Usuarios</h2>
-  <a href="{% url 'usuarios_nuevo' %}" class="btn btn-success">Nuevo usuario</a>
+  <button type="button" class="btn btn-success" 
+          data-bs-toggle="modal" 
+          data-bs-target="#modalUsuarioNuevo"
+          hx-get="{% url 'usuarios_nuevo_htmx' %}" 
+          hx-target="#modalUsuarioBody" 
+          hx-swap="innerHTML">
+      Nuevo usuario
+  </button>
 </div>
 
 <form class="row g-2 mb-3" method="get">
@@ -30,7 +37,11 @@
           <th>Acciones</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody id="usuarios-tbody"
+              hx-get="{% url 'usuarios_list' %}{% if request.GET.q %}?q={{ request.GET.q }}{% endif %}"
+              hx-trigger="usuarios-refresh from:body"
+              hx-select="#usuarios-tbody"
+              hx-swap="outerHTML">
         {% for u in usuarios %}
           <tr>
             <td class="text-muted">{{ u.id }}</td>
@@ -46,7 +57,12 @@
               {% endif %}
             </td>
             <td>
-              <a href="{% url 'usuarios_editar' u.id %}" class="btn btn-sm btn-outline-primary">Editar</a>
+              <button class="btn btn-sm btn-outline-primary"
+                      data-bs-toggle="modal"
+                      data-bs-target="#modalUsuarioEditar"
+                      data-url="{% url 'usuarios_editar_htmx' u.id %}">
+                  Editar
+              </button>
             </td>
           </tr>
         {% empty %}
@@ -58,4 +74,63 @@
     </table>
   </div>
 </div>
+
+<div class="modal fade" id="modalUsuarioEditar" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Editar usuario</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body" id="modalUsuarioEditBody">
+        <div class="text-center py-3">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function(){
+    let editUrl = null;
+    document.querySelectorAll('button[data-bs-target="#modalUsuarioEditar"][data-url]').forEach(btn => {
+      btn.addEventListener('click', function(){
+        editUrl = this.getAttribute('data-url');
+      });
+    });
+
+    const modalEl = document.getElementById('modalUsuarioEditar');
+    modalEl.addEventListener('shown.bs.modal', function(){
+      if (editUrl) {
+        htmx.ajax('GET', editUrl, { target: '#modalUsuarioEditBody', swap: 'innerHTML' });
+      }
+    });
+
+    modalEl.addEventListener('hidden.bs.modal', function(){
+      const body = document.getElementById('modalUsuarioEditBody');
+      if (body) {
+        body.innerHTML = '<div class="text-center py-3"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Cargando...</span></div></div>';
+      }
+    });
+  });
+</script>
+{% endblock %}
+
+<div class="modal fade" id="modalUsuarioNuevo" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Nuevo usuario</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body" id="modalUsuarioBody">
+        </div>
+    </div>
+  </div>
+</div>
+
 {% endblock %}

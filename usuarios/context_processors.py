@@ -6,13 +6,15 @@ logger = logging.getLogger(__name__)
 
 def permisos(request):
     perfil = None
-    accesos = {
+    accesos = { 
         'inventario': False,
         'pos': False,
-        'taller': False,
+        'taller': True,
         'compras': False,
         'crm': False,
         'usuarios': False,
+        'dashboard': False,
+        'experto': False,
     }
     if request.user.is_authenticated:
         try:
@@ -24,6 +26,8 @@ def permisos(request):
                 'compras': getattr(perfil, 'acceso_compras', False),
                 'crm': getattr(perfil, 'acceso_crm', False),
                 'usuarios': getattr(perfil, 'acceso_usuarios', False),
+                'dashboard': getattr(perfil, 'acceso_dashboard', False) or getattr(perfil, 'rol', '') == PerfilUsuario.Rol.ADMIN,
+                'experto': getattr(perfil, 'acceso_experto', False) or getattr(perfil, 'rol', '') == PerfilUsuario.Rol.ADMIN,
             }
         except PerfilUsuario.DoesNotExist:
             perfil = None

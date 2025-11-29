@@ -10,11 +10,14 @@ class OrdenServicioForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         # Limitar selección de técnico a usuarios con rol 'tecnico' y activos
         User = get_user_model()
-        tecnicos_qs = User.objects.filter(perfilusuario__rol=PerfilUsuario.Rol.TECNICO,
-                                          perfilusuario__activo=True).order_by('username')
+        tecnicos_qs = User.objects.filter(
+            perfilusuario__activo=True,
+            perfilusuario__rol__in=[PerfilUsuario.Rol.TECNICO, PerfilUsuario.Rol.ADMIN]
+        ).order_by('username')
         if 'tecnico' in self.fields:
             self.fields['tecnico'].queryset = tecnicos_qs
             self.fields['tecnico'].widget.attrs.update({'class': 'form-select'})
+            self.fields['tecnico'].empty_label = 'Seleccione técnico'
     class Meta:
         model = OrdenServicio
         fields = [
@@ -31,7 +34,6 @@ class OrdenServicioForm(forms.ModelForm):
             'estado',
             'prioridad',
             'fecha_prometida',
-            'costo_mano_obra',
         ]
         widgets = {
             'cliente': forms.Select(attrs={'class': 'form-select'}),
@@ -47,17 +49,15 @@ class OrdenServicioForm(forms.ModelForm):
             'estado': forms.Select(attrs={'class': 'form-select'}),
             'prioridad': forms.Select(attrs={'class': 'form-select'}),
             'fecha_prometida': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
-            'costo_mano_obra': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
         }
 
 
 class ServicioForm(forms.ModelForm):
     class Meta:
         model = Servicio
-        fields = ['nombre', 'descripcion', 'precio', 'activo']
+        fields = ['nombre', 'descripcion', 'activo']
         widgets = {
             'nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nombre del servicio'}),
             'descripcion': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Descripción'}),
-            'precio': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
             'activo': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
