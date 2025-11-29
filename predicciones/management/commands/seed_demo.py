@@ -8,7 +8,8 @@ import random
 from usuarios.models import User  # no se modifican usuarios
 from crm.models import Cliente
 from compras.models import Proveedor, OrdenCompra, OrdenCompraItem
-from inventario.models import Producto, Categoria, ArticuloInventario, KardexMovimiento
+from inventario.models import Producto, Categoria, ArticuloInventario, KardexMovimiento, ProductoProveedor
+from predicciones.models import RiesgoStockout, RecomendacionCompra, LeadTimeProveedor
 from pos.models import Caja, SesionCaja, Venta, VentaItem, MovimientoCaja
 from taller.models import Servicio, OrdenServicio, OrdenServicioItem, OrdenServicioServicio
 
@@ -130,6 +131,20 @@ class Command(BaseCommand):
                     costo_u = Decimal(str(_rand_price(float(prod.precio_venta_sugerido) * 0.6, 0.1)))
                     total_c = costo_u * cantidad
                     OrdenCompraItem.objects.create(orden=oc, producto=prod, cantidad=cantidad, costo_unitario=costo_u, total_costo=total_c)
+                    try:
+                        pp, _ = ProductoProveedor.objects.get_or_create(producto=prod, proveedor=oc.proveedor, defaults={
+                            'codigo_proveedor': prod.sku,
+                            'precio_compra': costo_u,
+                            'precio_compra_anterior': costo_u,
+                            'tiempo_entrega_dias': random.randint(5, 12),
+                            'es_proveedor_principal': True,
+                            'activo': True,
+                        })
+                        if not pp.es_proveedor_principal:
+                            pp.es_proveedor_principal = True
+                            pp.save(update_fields=['es_proveedor_principal'])
+                    except Exception:
+                        pass
                     # Kardex entrada
                     KardexMovimiento.objects.create(
                         producto=prod, tipo=KardexMovimiento.Tipo.ENTRADA_COMPRA, cantidad=cantidad,
@@ -157,6 +172,22 @@ class Command(BaseCommand):
                 oc.total = total_oc
                 oc.save()
             current += timedelta(days=1)
+
+        # Órdenes en tránsito
+        for _ in range(2):
+            oc2 = OrdenCompra.objects.create(
+                proveedor=prov,
+                creada_por=user,
+                estado=OrdenCompra.Estado.ORDENADA,
+                fecha_creacion=hoy,
+                subtotal=0, impuestos=0, total=0
+            )
+            for prod in productos:
+                if random.random() < 0.3:
+                    cantidad = random.randint(2, 6)
+                    costo_u = Decimal(str(_rand_price(float(prod.precio_venta_sugerido) * 0.6, 0.1)))
+                    total_c = costo_u * cantidad
+                    OrdenCompraItem.objects.create(orden=oc2, producto=prod, cantidad=cantidad, costo_unitario=costo_u, total_costo=total_c)
 
         # 4) Ventas y taller (salidas)
         current = start
@@ -254,4 +285,71 @@ class Command(BaseCommand):
         sesion.fecha_cierre = hoy
         sesion.save()
 
-        self.stdout.write(self.style.SUCCESS("Datos de prueba históricos cargados correctamente"))
+        # 5) Predicciones auxiliares: Riesgo de stock, recomendaciones de compra y lead time por proveedor
+        try:
+            # Limpiar existentes para regenerar coherentemente
+            RiesgoStockout.objects.all().delete()
+            RecomendacionCompra.objects.all().delete()
+            LeadTimeProveedor.objects.all().delete()
+        except Exception:
+            pass
+
+        ventana_dias = 30
+        inicio = hoy - timedelta(days=ventana_dias)
+        for prod in Producto.objects.all():
+            salidas = KardexMovimiento.objects.filter(
+                producto=prod,
+                tipo__in=[KardexMovimiento.Tipo.SALIDA_VENTA, KardexMovimiento.Tipo.SALIDA_REPARACION],
+                fecha__gte=inicio
+            ).aggregate(total=Sum('cantidad'))['total'] or 0
+            consumo_diario = float(salidas) / float(ventana_dias)
+            stock_disp = ArticuloInventario.objects.filter(producto=prod, estado=ArticuloInventario.Estado.DISPONIBLE).count()
+
+            for hname, dias_h in [('semana', 7), ('mes', 30), ('semestre', 180)]:
+                demanda_h = consumo_diario * dias_h
+                punto_reorden = int(max(0.0, demanda_h * 0.5))
+                # Probabilidad simple basada en cobertura
+                cobertura = (stock_disp / demanda_h) if demanda_h > 0 else (0 if stock_disp == 0 else 999)
+                if cobertura < 0.5:
+                    prob = 0.8
+                elif cobertura < 1.0:
+                    prob = 0.4
+                else:
+                    prob = 0.1
+                try:
+                    RiesgoStockout.objects.create(
+                        producto=prod,
+                        horizonte_dias=dias_h,
+                        prob_riesgo=prob,
+                        punto_reorden=punto_reorden,
+                    )
+                except Exception:
+                    pass
+                cantidad_sugerida = int(max(0.0, demanda_h - stock_disp))
+                try:
+                    RecomendacionCompra.objects.create(
+                        producto=prod,
+                        cantidad_sugerida=cantidad_sugerida,
+                        justificacion=f"Cobertura {dias_h}d basada en consumo diario {consumo_diario:.2f}",
+                        costo_estimado=Decimal("0.00"),
+                        horizonte=hname,
+                    )
+                except Exception:
+                    pass
+
+            # Lead time por proveedor principal
+            try:
+                pp = ProductoProveedor.objects.filter(producto=prod, activo=True).order_by('-es_proveedor_principal').first()
+                if pp:
+                    LeadTimeProveedor.objects.update_or_create(
+                        proveedor=pp.proveedor,
+                        producto=prod,
+                        defaults={
+                            'lead_time_pred': int(pp.tiempo_entrega_dias or random.randint(5, 12)),
+                            'varianza': round(random.uniform(0.1, 2.5), 2),
+                        }
+                    )
+            except Exception:
+                pass
+
+        self.stdout.write(self.style.SUCCESS("Datos de prueba históricos y auxiliares (riesgos, compras, lead time) cargados correctamente"))

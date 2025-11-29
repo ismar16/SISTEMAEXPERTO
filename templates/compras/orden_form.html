@@ -173,30 +173,64 @@
         <div class="card border-0 shadow mt-3">
             <div class="card-body p-3">
                 <div class="row align-items-center gy-3">
-                    
-                    <div class="col-md-3 d-flex gap-2">
-                          <a href="{% url 'compras_ordenes' %}" class="btn btn-outline-secondary w-100">
-                            Cancelar
-                          </a>
-                    </div>
-
-                    <div class="col-md-5"></div>
-
-                    <div class="col-md-4 text-end">
+                    <div class="col-12">
                         {% if not object %}
-                              <button type="submit" class="btn btn-primary w-100 fw-bold shadow-sm py-2">
-                                <i class="bi bi-check-lg me-2"></i>Crear Orden
-                              </button>
+                            <button type="submit" class="btn btn-primary w-100 fw-bold shadow-sm py-2">
+                              <i class="bi bi-check-lg me-2"></i>Crear Orden
+                            </button>
                         {% else %}
                             <div id="ocToolbar"
-                                  class="d-flex gap-2 justify-content-end"
+                                  class="d-flex gap-2 justify-content-between flex-wrap"
                                   hx-get="{% url 'compras_orden_toolbar' object.id %}"
-                                  hx-trigger="load, change from:#ordenCompraForm select[name='estado']"
+                                  hx-trigger="load, change from:#ordenCompraForm select[name='estado'], orden-recibida from:body"
                                   hx-include="#ordenCompraForm select[name='estado']"
                                   hx-target="#ocToolbar"
-                                  hx-swap="outerHTML">
-                                <button class="btn btn-secondary w-100 disabled">Cargando...</button>
+                                  hx-swap="innerHTML"
+                                  data-order-id="{{ object.id }}">
+                                {% include 'compras/orden_toolbar.html' %}
                             </div>
+
+                            <script>
+                            (function(){
+                              function initOcToolbarDrag(){
+                                var tb = document.getElementById('ocToolbar');
+                                if(!tb) return;
+                                var orderId = tb.getAttribute('data-order-id');
+                                var items = Array.prototype.slice.call(tb.querySelectorAll('[data-action-key]'));
+                                function save(){
+                                  var keys = Array.prototype.slice.call(tb.querySelectorAll('[data-action-key]')).map(function(x){return x.getAttribute('data-action-key');});
+                                  if(orderId) try{localStorage.setItem('ocToolbarOrder:'+orderId, JSON.stringify(keys));}catch(e){}
+                                }
+                                items.forEach(function(el){
+                                  el.setAttribute('draggable','true');
+                                  el.addEventListener('dragstart', function(e){ e.dataTransfer.setData('text/plain', el.getAttribute('data-action-key')); el.classList.add('opacity-50'); });
+                                  el.addEventListener('dragend', function(){ el.classList.remove('opacity-50'); });
+                                  el.addEventListener('dragover', function(e){ e.preventDefault(); });
+                                  el.addEventListener('drop', function(e){
+                                    e.preventDefault();
+                                    var k = e.dataTransfer.getData('text/plain');
+                                    var src = tb.querySelector('[data-action-key="'+k+'"]');
+                                    if(src && src!==el){
+                                      if(el.nextSibling) tb.insertBefore(src, el);
+                                      else tb.appendChild(src);
+                                      save();
+                                    }
+                                  });
+                                });
+                                var stored = orderId && localStorage.getItem('ocToolbarOrder:'+orderId);
+                                if(stored){
+                                  try{
+                                    JSON.parse(stored).forEach(function(k){
+                                      var node = tb.querySelector('[data-action-key="'+k+'"]');
+                                      if(node) tb.appendChild(node);
+                                    });
+                                  }catch(e){}
+                                }
+                              }
+                              document.addEventListener('DOMContentLoaded', initOcToolbarDrag);
+                              document.body.addEventListener('htmx:afterSwap', function(evt){ if(evt && evt.target && evt.target.id==='ocToolbar'){ initOcToolbarDrag(); } });
+                            })();
+                            </script>
                         {% endif %}
                     </div>
                 </div>

@@ -7,6 +7,8 @@ import math
 
 # Modelos
 from inventario.models import Producto, AlertaStock, KardexMovimiento, ProductoProveedor
+from compras.models import OrdenCompraItem, OrdenCompra
+from predicciones.models import PronosticoDemanda
 from django.conf import settings
 
 class StockFact(Fact):
@@ -79,30 +81,48 @@ def cargar_hechos(engine: InventarioEngine):
     # Diccionario para cachear tránsitos (Compras ordenadas no recibidas)
     # Nota: Esto requeriría importar OrdenCompraItem, lo omito por brevedad pero es vital.
     
+    hoy = timezone.now().date()
     for p in productos:
-        # A. Calcular Consumo Diario (Ventas + Reparaciones)
         salidas = KardexMovimiento.objects.filter(
             producto=p,
             tipo__in=[KardexMovimiento.Tipo.SALIDA_VENTA, KardexMovimiento.Tipo.SALIDA_REPARACION],
             fecha__gte=fecha_inicio
         ).aggregate(total=Sum('cantidad'))['total'] or 0
-        
-        consumo_diario = float(salidas) / 30.0
-        
-        # B. Obtener Lead Time del Proveedor Principal
+        consumo_diario_hist = float(salidas) / 30.0
+
+        prono = (
+            PronosticoDemanda.objects
+            .filter(producto=p, fecha=hoy, horizonte='mes', modelo_id='nn_prod')
+            .first()
+        ) or (
+            PronosticoDemanda.objects
+            .filter(producto=p, fecha=hoy, horizonte='semana', modelo_id='nn_prod')
+            .first()
+        )
+        consumo_diario_pred = 0.0
+        if prono:
+            dias_h = 30 if getattr(prono, 'horizonte', '') == 'mes' else 7
+            consumo_diario_pred = float(getattr(prono, 'valor', 0) or 0) / float(dias_h)
+        consumo_diario = max(consumo_diario_hist, consumo_diario_pred)
+
         prov_rel = ProductoProveedor.objects.filter(producto=p, activo=True).order_by('-es_proveedor_principal', 'tiempo_entrega_dias').first()
-        lead_time = prov_rel.tiempo_entrega_dias if prov_rel else 7 # Default 7 días si no hay data
-        
-        # C. Stock Actual
+        lead_time = prov_rel.tiempo_entrega_dias if prov_rel else 7
+
         stock = p.stock_disponible
-        
+
+        transit = (
+            OrdenCompraItem.objects
+            .filter(orden__estado=OrdenCompra.Estado.ORDENADA, producto=p)
+            .aggregate(total=Sum('cantidad'))['total'] or 0
+        )
+
         engine.declare(StockFact(
             producto_id=p.id,
             nombre=p.nombre,
             stock_actual=int(stock),
             consumo_diario=consumo_diario,
             lead_time=int(lead_time),
-            stock_en_transito=0, # Implementar query a OrdenCompraItem si deseas más precisión
+            stock_en_transito=int(transit),
             es_critico=False
         ))
 

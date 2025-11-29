@@ -25,6 +25,47 @@ def ejecucion(request):
     """
     from .engine.inventario import ejecutar_inventario
     recomendaciones = ejecutar_inventario()
+    if not recomendaciones:
+        try:
+            from predicciones.models import RecomendacionCompra, RiesgoStockout
+            recs = []
+            for rc in RecomendacionCompra.objects.select_related('producto').filter(cantidad_sugerida__gt=0).order_by('-cantidad_sugerida')[:10]:
+                recs.append({
+                    'titulo': f"Comprar {getattr(rc.producto, 'nombre', '')}",
+                    'detalle': f"Sugerido {int(getattr(rc, 'cantidad_sugerida', 0) or 0)} ({getattr(rc, 'horizonte', '')})",
+                })
+            if len(recs) < 5:
+                for r in RiesgoStockout.objects.select_related('producto').order_by('-prob_riesgo')[:10]:
+                    recs.append({
+                        'titulo': f"Riesgo de quiebre: {getattr(r.producto, 'nombre', '')}",
+                        'detalle': f"Prob {float(getattr(r, 'prob_riesgo', 0) or 0):.2f} · ROP {int(getattr(r, 'punto_reorden', 0) or 0)} · {int(getattr(r, 'horizonte_dias', 0) or 0)}d",
+                    })
+            recomendaciones = recs
+        except Exception:
+            recomendaciones = []
+        if not recomendaciones:
+            try:
+                from inventario.models import Producto, KardexMovimiento
+                from django.utils import timezone
+                from datetime import timedelta
+                from django.db.models import Sum
+                hoy = timezone.now()
+                inicio = hoy - timedelta(days=30)
+                recs2 = []
+                for p in Producto.objects.all():
+                    sal = KardexMovimiento.objects.filter(producto=p, tipo__in=[KardexMovimiento.Tipo.SALIDA_VENTA, KardexMovimiento.Tipo.SALIDA_REPARACION], fecha__gte=inicio).aggregate(t=Sum('cantidad'))['t'] or 0
+                    cd = float(sal) / 30.0
+                    stock = p.stock_disponible
+                    if stock > 5 and cd == 0.0:
+                        recs2.append({'titulo': f"Producto estancado: {p.nombre}", 'detalle': f"Stock {stock} sin movimiento en 30 días"})
+                    elif cd > 0.0:
+                        cobertura = (stock / cd) if cd > 0 else 0
+                        if cobertura < 7:
+                            suger = int(max(0, round(cd * 14 - stock)))
+                            recs2.append({'titulo': f"Comprar {p.nombre}", 'detalle': f"Cobertura {cobertura:.1f}d · Sugerido {suger} para 2 semanas"})
+                recomendaciones = recs2[:10]
+            except Exception:
+                pass
     context = {
         'dominio': 'Inventario',
         'recomendaciones': recomendaciones,

@@ -337,6 +337,7 @@ class VentaCreateView(LoginRequiredMixin, CreateView):
         # 2. PROCESAR SERVICIOS (TALLER) - CALCULAR TOTAL
         cart_servicios = request.session.get('pos_cart', [])
         total_servicios = Decimal('0')
+        extra_total_servicios_detallado = Decimal('0')
         for svc in cart_servicios:
             total_servicios += Decimal(str(svc.get('total', 0)))
         
@@ -435,30 +436,90 @@ class VentaCreateView(LoginRequiredMixin, CreateView):
                 except Exception:
                     pass
 
-        # C) SERVICIOS (AQUÍ NO DESCONTAMOS INVENTARIO - SOLO COBRAMOS Y CERRAMOS ORDEN)
+        # C) SERVICIOS ENVIADOS DESDE TALLER (Registrar ingresos y repuestos como ventas)
         for svc in cart_servicios:
-            monto_svc = Decimal(str(svc.get('total', 0)))
             orden_id = svc.get('orden_id')
-            
-            VentaItem.objects.create(
-                venta=venta,
-                tipo=VentaItem.Tipo.SERVICIO,
-                orden_servicio_id=orden_id,
-                cantidad=1,
-                precio_unitario=monto_svc,
-                total_precio=monto_svc
-            )
-            
-            # --- CRUCIAL: CERRAR LA ORDEN DE TALLER ---
+            extra_total = Decimal('0')
             try:
-                orden = OrdenServicio.objects.get(pk=orden_id)
-                # Cambiamos estado para que no vuelva a salir como pendiente de pago
-                orden.estado = OrdenServicio.Estado.ENTREGADO 
-                if not orden.fecha_entrega:
-                    orden.fecha_entrega = timezone.now()
-                orden.save(update_fields=['estado', 'fecha_entrega'])
+                orden = OrdenServicio.objects.select_related('cliente').get(pk=orden_id)
             except OrdenServicio.DoesNotExist:
-                pass
+                orden = None
+
+            if orden:
+                # Registrar productos usados en la OT como líneas de venta (solo para ingresos)
+                for it in orden.items.select_related('producto').all():
+                    try:
+                        precio_u = Decimal(str(getattr(it.producto, 'precio_venta_sugerido', 0) or 0))
+                    except Exception:
+                        precio_u = Decimal('0')
+                    if precio_u <= 0:
+                        try:
+                            precio_u = Decimal(str(it.costo_unitario or 0))
+                        except Exception:
+                            precio_u = Decimal('0')
+                    total_linea = (precio_u * Decimal(int(it.cantidad or 0)))
+                    if total_linea > 0:
+                        VentaItem.objects.create(
+                            venta=venta,
+                            tipo=VentaItem.Tipo.PRODUCTO,
+                            producto_id=it.producto_id,
+                            cantidad=int(it.cantidad or 0),
+                            precio_unitario=precio_u,
+                            total_precio=total_linea,
+                        )
+                        extra_total += total_linea
+
+                # Registrar servicios (mano de obra) como líneas de venta
+                for sv in orden.servicios.select_related('servicio').all():
+                    total_linea = Decimal(str(sv.total_precio or 0))
+                    precio_u = Decimal(str(sv.precio_unitario or 0))
+                    if total_linea > 0:
+                        VentaItem.objects.create(
+                            venta=venta,
+                            tipo=VentaItem.Tipo.SERVICIO,
+                            orden_servicio_id=orden.id,
+                            cantidad=int(sv.cantidad or 1),
+                            precio_unitario=precio_u,
+                            total_precio=total_linea,
+                        )
+                        extra_total += total_linea
+
+                # Actualizar clasificación y totales de la venta
+                if extra_total > 0:
+                    if venta.tipo_venta == Venta.TipoVenta.SERVICIO and any(True for _ in orden.items.all()):
+                        venta.tipo_venta = Venta.TipoVenta.MIXTO
+                    extra_total_servicios_detallado += extra_total
+                    venta.save(update_fields=['tipo_venta'])
+
+                # Cerrar la orden de taller para que no quede pendiente
+                try:
+                    orden.estado = OrdenServicio.Estado.ENTREGADO
+                    if not orden.fecha_entrega:
+                        orden.fecha_entrega = timezone.now()
+                    orden.save(update_fields=['estado', 'fecha_entrega'])
+                except Exception:
+                    pass
+
+            else:
+                # Si no se pudo cargar la orden, registrar al menos el monto total enviado
+                monto_svc = Decimal(str(svc.get('total', 0)))
+                if monto_svc > 0:
+                    VentaItem.objects.create(
+                        venta=venta,
+                        tipo=VentaItem.Tipo.SERVICIO,
+                        orden_servicio_id=orden_id,
+                        cantidad=1,
+                        precio_unitario=monto_svc,
+                        total_precio=monto_svc
+                    )
+                    extra_total_servicios_detallado += monto_svc
+                    # totales se ajustarán abajo de forma centralizada
+
+        # Ajustar totales: reemplazar el total agregado por 'cart_servicios' por el desglose detallado
+        if total_servicios and extra_total_servicios_detallado:
+            venta.subtotal = (venta.subtotal or Decimal('0')) - total_servicios + extra_total_servicios_detallado
+            venta.total = (venta.total or Decimal('0')) - total_servicios + extra_total_servicios_detallado
+            venta.save(update_fields=['subtotal', 'total'])
 
         # 5. MOVIMIENTO DE CAJA
         MovimientoCaja.objects.create(
@@ -466,7 +527,7 @@ class VentaCreateView(LoginRequiredMixin, CreateView):
             usuario=request.user,
             tipo='ingreso',
             concepto=concepto_caja,
-            monto=total_venta,
+            monto=venta.total,
             referencia_modelo='Venta',
             referencia_id=venta.id,
             notas=f"{venta.get_tipo_venta_display()} #{venta.id}"
@@ -476,7 +537,7 @@ class VentaCreateView(LoginRequiredMixin, CreateView):
         request.session['pos_cart'] = []
         request.session.modified = True
 
-        cambio = pago_con - total_venta
+        cambio = pago_con - (venta.total or Decimal('0'))
         if pago_con > 0 and cambio < 0:
              messages.warning(request, "El monto pagado es menor al total.")
 
@@ -1219,8 +1280,8 @@ def enviar_servicio_a_caja(request, orden_id):
 @login_required
 def reporte_ventas(request):
     tipo = (request.GET.get('tipo') or 'producto').strip()
-    desde = request.GET.get('desde')
-    hasta = request.GET.get('hasta')
+    desde = (request.GET.get('desde') or '').strip()
+    hasta = (request.GET.get('hasta') or '').strip()
     q = (request.GET.get('q') or '').strip()
     vendedor_id = request.GET.get('vendedor')
 

@@ -257,6 +257,7 @@
             </ul>
             {% endif %}
 
+            {% if accesos.reportes %}
             <ul class="nav flex-column">
                 <li class="nav-item">
                     <a class="nav-link" data-bs-toggle="collapse" href="#menuRep">
@@ -266,11 +267,13 @@
                         <ul class="nav flex-column" hx-boost="true" hx-target="#main-content" hx-select="#main-content" hx-swap="outerHTML show:window:top" hx-indicator="#page-indicator">
                             <li><a class="nav-link sub-link" href="{% url 'reportes_home' %}"><i class="bi bi-grid nav-icon"></i><span class="nav-text">General</span></a></li>
                             <li><a class="nav-link sub-link" href="{% url 'reportes_ventas' %}"><i class="bi bi-currency-dollar nav-icon"></i><span class="nav-text">Ventas</span></a></li>
+                            <li><a class="nav-link sub-link" href="{% url 'reportes_inventario' %}"><i class="bi bi-box-seam nav-icon"></i><span class="nav-text">Inventario</span></a></li>
                             <li><a class="nav-link sub-link" href="{% url 'compras' %}"><i class="bi bi-cart-check nav-icon"></i><span class="nav-text">Compras</span></a></li>
                         </ul>
                     </div>
                 </li>
             </ul>
+            {% endif %}
 
             {% if accesos.crm %}
             <ul class="nav flex-column mb-4">
@@ -300,7 +303,7 @@
                   const t = new bootstrap.Toast(el, { delay: 4000 });
                   t.show();
                   el.addEventListener('hidden.bs.toast', ()=>{ el.remove(); });
-                })({{ message|escapejs }}, '{{ message.tags }}');
+                })('{{ message|escapejs }}', '{{ message.tags }}');
                 {% endfor %}
               })();
             </script>

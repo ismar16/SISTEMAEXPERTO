@@ -786,6 +786,13 @@ class OrdenServicioUpdateView(LoginRequiredMixin, UpdateView):
         response = super().form_valid(form)
         self.object.calcular_y_guardar_total()
         messages.success(self.request, 'Orden actualizada correctamente.')
+        accion_caja = (self.request.POST.get('accion_caja') or '').strip()
+        if accion_caja == 'enviar':
+            try:
+                from django.urls import reverse
+                return redirect(reverse('pos_enviar_servicio_a_caja', args=[self.object.id]))
+            except Exception:
+                pass
         return response
 
 
@@ -921,6 +928,66 @@ def cambiar_estado_orden(request, pk):
         if estado == OrdenServicio.Estado.ENTREGADO and not orden.fecha_entrega:
             orden.fecha_entrega = timezone.now()
         orden.save(update_fields=['estado', 'fecha_entrega', 'fecha_actualizacion'])
+        # Reconciliar consumo de repuestos y Kardex si faltara registrar
+        try:
+            from inventario.models import ArticuloInventario, KardexMovimiento
+            # Mapa de cantidades por producto en la orden
+            items = list(orden.items.select_related('producto').all())
+            por_prod = {}
+            for it in items:
+                por_prod[it.producto_id] = int(por_prod.get(it.producto_id, 0)) + int(it.cantidad or 0)
+            # Mapa de cantidades ya registradas en kardex para esta OT
+            registrados = {}
+            movs = KardexMovimiento.objects.filter(
+                referencia_modelo='OrdenServicio', referencia_id=orden.id,
+                tipo=KardexMovimiento.Tipo.SALIDA_REPARACION
+            )
+            for m in movs:
+                pid = getattr(m, 'producto_id', None)
+                if pid:
+                    registrados[pid] = int(registrados.get(pid, 0)) + int(m.cantidad or 0)
+            # Consumir faltantes
+            for pid, qty in por_prod.items():
+                faltante = max(qty - int(registrados.get(pid, 0) or 0), 0)
+                if faltante <= 0:
+                    continue
+                # FIFO: tomar artículos disponibles reales
+                arts = ArticuloInventario.objects.filter(
+                    producto_id=pid,
+                    estado=ArticuloInventario.Estado.DISPONIBLE
+                ).order_by('fecha_ingreso')[:faltante]
+                from decimal import Decimal
+                costo_total = Decimal(0)
+                real = 0
+                for a in arts:
+                    a.estado = ArticuloInventario.Estado.VENDIDO
+                    a.save()
+                    costo_total += a.costo_adquisicion
+                    real += 1
+                if real < faltante:
+                    last = KardexMovimiento.objects.filter(producto_id=pid).order_by('-fecha', '-id').first()
+                    est = getattr(last, 'costo_promedio_resultante', 0) or getattr(last, 'costo_unitario', 0) or 0
+                    costo_total += (Decimal(str(est)) * Decimal(faltante - real))
+                # Registrar salida en Kardex
+                ultimo = KardexMovimiento.objects.filter(producto_id=pid).order_by('-fecha', '-id').first()
+                prev_saldo = int(getattr(ultimo, 'saldo_cantidad_resultante', 0) or 0)
+                prev_cpp = getattr(ultimo, 'costo_promedio_resultante', 0)
+                nuevo_saldo = max(prev_saldo - faltante, 0)
+                costo_unit = costo_total / Decimal(faltante) if faltante > 0 else 0
+                KardexMovimiento.objects.create(
+                    producto_id=pid,
+                    tipo=KardexMovimiento.Tipo.SALIDA_REPARACION,
+                    cantidad=faltante,
+                    costo_unitario=costo_unit,
+                    costo_total=costo_total,
+                    referencia_modelo='OrdenServicio',
+                    referencia_id=orden.id,
+                    notas=f'Reconciliación consumo Taller · OT #{orden.id}',
+                    saldo_cantidad_resultante=nuevo_saldo,
+                    costo_promedio_resultante=prev_cpp,
+                )
+        except Exception:
+            pass
         messages.success(request, f"OT #{orden.id} actualizada a '{orden.get_estado_display()}'.")
     else:
         messages.error(request, 'Estado inválido.')

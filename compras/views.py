@@ -169,6 +169,31 @@ class OrdenCompraUpdateView(LoginRequiredMixin, UpdateView):
     template_name = 'compras/orden_form.html'
     success_url = reverse_lazy('compras_ordenes')
 
+    def get_success_url(self):
+        try:
+            from django.urls import reverse
+            return reverse('compras_orden_editar', args=[self.object.id])
+        except Exception:
+            return super().get_success_url()
+
+    def get_form(self):
+        form = super().get_form()
+        try:
+            if getattr(self.object, 'facturada_en_caja', False):
+                for _, field in form.fields.items():
+                    field.disabled = True
+        except Exception:
+            pass
+        return form
+
+    def get_template_names(self):
+        try:
+            if getattr(self.object, 'facturada_en_caja', False):
+                return ['compras/orden_detalle.html']
+        except Exception:
+            pass
+        return [self.template_name]
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         try:
@@ -219,6 +244,22 @@ class OrdenCompraUpdateView(LoginRequiredMixin, UpdateView):
         except Exception:
             serial_count = 0
         ctx['serial_items_count'] = serial_count
+        # Estado de captura de IMEIs para render inicial del toolbar
+        imeis_completos = True
+        if serial_count:
+            try:
+                from inventario.models import ArticuloInventario
+                items = list(self.object.items.select_related('producto').all())
+                for it in items:
+                    if getattr(it.producto, 'usa_serial', False):
+                        req = int(it.cantidad or 0)
+                        cur = ArticuloInventario.objects.filter(orden_compra=self.object, producto=it.producto).count()
+                        if cur < req:
+                            imeis_completos = False
+                            break
+            except Exception:
+                imeis_completos = False
+        ctx['imeis_completos'] = imeis_completos
         try:
             from pos.views import _sesion_activa
             ctx['pos_sesion_activa'] = bool(_sesion_activa(self.request.user))
@@ -364,6 +405,9 @@ class OrdenCompraUpdateView(LoginRequiredMixin, UpdateView):
 @login_required
 def capturar_imei_compra(request, pk):
     oc = get_object_or_404(OrdenCompra.objects.select_related('proveedor'), pk=pk)
+    if getattr(oc, 'facturada_en_caja', False):
+        messages.error(request, "Esta orden ya está facturada; no puede capturar IMEIs.")
+        return redirect('compras_orden_editar', pk=pk)
     items = list(oc.items.select_related('producto').all())
     # Filtrar solo productos que requieren serial; los demás se reciben automáticamente
     serial_items = [it for it in items if getattr(it.producto, 'usa_serial', False)]
@@ -467,6 +511,7 @@ def capturar_imei_compra(request, pk):
             'non_serial_count': 0,
         })
         modal_resp['HX-Trigger'] = 'orden-recibida, close-modal, show-success'
+        modal_resp['HX-Refresh'] = 'true'
         return modal_resp
     serial_items_ctx = [{'item': it, 'rango': list(range(1, int(it.cantidad or 0) + 1))} for it in serial_items]
     non_serial_count = sum(int(it.cantidad or 0) for it in items if not getattr(it.producto, 'usa_serial', False))
@@ -667,6 +712,14 @@ def aprobar_autorizacion(request, pk):
 @login_required
 def capturar_imei_modal(request, pk):
     oc = get_object_or_404(OrdenCompra.objects.select_related('proveedor'), pk=pk)
+    if getattr(oc, 'facturada_en_caja', False):
+        return render(request, 'compras/capturar_imei_modal.html', {
+            'orden': oc,
+            'serial_items': [],
+            'colores_def': COLORES_DEF,
+            'non_serial_count': 0,
+            'errores': ["Orden facturada: captura de IMEIs deshabilitada"],
+        })
     items = list(oc.items.select_related('producto').all())
     serial_items = [it for it in items if getattr(it.producto, 'usa_serial', False)]
     serial_items_ctx = [{'item': it, 'rango': list(range(1, int(it.cantidad or 0) + 1))} for it in serial_items]

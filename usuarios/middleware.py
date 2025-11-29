@@ -15,6 +15,7 @@ class ModuloAccessMiddleware:
         '/compras/': 'acceso_compras',
         '/crm/': 'acceso_crm',
         '/usuarios/': 'acceso_usuarios',
+        '/reportes/': 'acceso_reportes',
     }
 
     def __init__(self, get_response):
@@ -27,7 +28,7 @@ class ModuloAccessMiddleware:
             if path.startswith(prefix):
                 
                 # Excepción: Login/Logout siempre permitidos dentro de /usuarios/
-                if prefix == '/usuarios/' and (path.startswith('/usuarios/login') or path.startswith('/usuarios/logout')):
+                if prefix == '/usuarios/' and (path.startswith('/usuarios/login') or path.startswith('/usuarios/logout') or path.startswith('/usuarios/mi-perfil')):
                     break
                 
                 if not request.user.is_authenticated:

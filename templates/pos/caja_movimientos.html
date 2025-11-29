@@ -8,7 +8,7 @@
   </div>
   <div class="d-flex gap-2">
     <a href="{% url 'pos_cajas_admin' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver</a>
-    <a href="{% url 'pos_caja_movimientos_export' caja.id %}?desde={{ f_desde }}&hasta={{ f_hasta }}&tipo={{ f_tipo }}&concepto={{ f_concepto }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</a>
+    <a href="{% url 'pos_caja_movimientos_export' caja.id %}?desde={{ f_desde }}&hasta={{ f_hasta }}&tipo={{ f_tipo }}&concepto={{ f_concepto }}" class="btn btn-outline-success" hx-boost="false"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</a>
   </div>
   </div>
 

@@ -81,19 +81,6 @@ class CrossSell(models.Model):
         ]
 
 
-class ModeloProducto(models.Model):
-    producto = models.ForeignKey("inventario.Producto", on_delete=models.CASCADE)
-    modelo_id = models.CharField(max_length=50, default="exp_smoothing")
-    alpha = models.FloatField(default=0.3)
-    ventana = models.IntegerField(default=30)
-    error_mse = models.FloatField(default=0)
-    consumo_est = models.FloatField(default=0)
-    entrenado_en = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        indexes = [
-            models.Index(fields=["producto", "modelo_id"]),
-        ]
 
 
 class ModeloNN(models.Model):

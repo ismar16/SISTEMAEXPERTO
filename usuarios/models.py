@@ -23,6 +23,7 @@ class PerfilUsuario(models.Model):
     acceso_usuarios = models.BooleanField(default=False)
     acceso_dashboard = models.BooleanField(default=True)
     acceso_experto = models.BooleanField(default=False)
+    acceso_reportes = models.BooleanField(default=True)
 
     def __str__(self):
         return f"{self.usuario.get_username()} ({self.rol})"

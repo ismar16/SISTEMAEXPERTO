@@ -18,10 +18,11 @@ from django.contrib import admin
 from django.urls import path, include
 from django.contrib.auth.views import LoginView
 from . import views
+from usuarios.views import logout_view
 
 urlpatterns = [
-    # La raíz sirve el login directamente; si ya estás autenticado te manda al dashboard
-    path('', LoginView.as_view(template_name='usuarios/login.html', redirect_authenticated_user=True), name='home'),
+    # La raíz fuerza cerrar sesión y redirige al login
+    path('', logout_view, name='home'),
     path('dashboard/', views.dashboard, name='dashboard'),
     path('inventario/', include('inventario.urls')),
     path('pos/', include('pos.urls')),

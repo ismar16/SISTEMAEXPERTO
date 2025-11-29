@@ -50,25 +50,7 @@ class UsuarioListView(LoginRequiredMixin, AdminRequiredMixin, ListView):
         return ctx
 
 
-class UsuarioCreateView(LoginRequiredMixin, AdminRequiredMixin, CreateView):
-    model = User
-    form_class = UsuarioCreateForm
-    template_name = 'usuarios/form.html'
-    success_url = reverse_lazy('usuarios_list')
-
-
-class UsuarioUpdateView(LoginRequiredMixin, AdminRequiredMixin, UpdateView):
-    model = User
-    form_class = UsuarioUpdateForm
-    template_name = 'usuarios/form.html'
-    success_url = reverse_lazy('usuarios_list')
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        # Pasar instancia del usuario al formulario personalizado
-        kwargs['instance'] = self.get_object()
-        kwargs['request_user'] = self.request.user
-        return kwargs
+ 
 
 
 @login_required
@@ -78,7 +60,14 @@ def mi_perfil(request):
     if request.method == 'POST':
         form = PerfilPropioForm(request.POST, instance=user)
         if form.is_valid():
-            form.save()
+            old_pwd = user.password
+            obj = form.save()
+            try:
+                from django.contrib.auth import update_session_auth_hash
+                if obj.password != old_pwd:
+                    update_session_auth_hash(request, obj)
+            except Exception:
+                pass
             messages.success(request, 'Perfil actualizado correctamente.')
             return redirect('usuarios_mi_perfil')
     else:
@@ -104,7 +93,14 @@ def editar_perfil_htmx(request):
     if request.method == 'POST':
         form = PerfilPropioForm(request.POST, instance=user)
         if form.is_valid():
-            form.save()
+            old_pwd = user.password
+            obj = form.save()
+            try:
+                from django.contrib.auth import update_session_auth_hash
+                if obj.password != old_pwd:
+                    update_session_auth_hash(request, obj)
+            except Exception:
+                pass
             messages.success(request, 'Perfil actualizado correctamente.')
             resp = render(request, 'usuarios/perfil_modal_form.html', {'form': PerfilPropioForm(instance=user)})
             resp['HX-Redirect'] = reverse('usuarios_mi_perfil')
@@ -152,7 +148,16 @@ def editar_usuario_htmx(request, pk: int):
     if request.method == 'POST':
         form = UsuarioUpdateForm(request.POST, instance=usuario, request_user=request.user)
         if form.is_valid():
+            # Detectar cambio de contraseña para el propio usuario y mantener sesión
+            nueva_pwd = form.cleaned_data.get('password1')
             form.save()
+            try:
+                from django.contrib.auth import update_session_auth_hash
+                if nueva_pwd and usuario == request.user:
+                    update_session_auth_hash(request, usuario)
+            except Exception:
+                pass
+
             messages.success(request, 'Usuario actualizado correctamente.')
             
             # Renderizamos de nuevo el form (aunque se cerrará el modal)
@@ -168,27 +173,4 @@ def editar_usuario_htmx(request, pk: int):
         
     return render(request, 'usuarios/usuario_modal_edit_form.html', {'form': form, 'usuario': usuario})
 
-def solicitar_cambio_password(request):
-    if request.method == 'POST':
-        form = SolicitudResetForm(request.POST)
-        if form.is_valid():
-            sol = form.save(commit=False)
-            if request.user.is_authenticated:
-                sol.usuario = request.user
-                if not sol.username:
-                    sol.username = request.user.username
-                if not sol.email:
-                    sol.email = request.user.email
-            sol.save()
-            messages.success(request, 'Solicitud enviada. El administrador revisará tu petición.')
-            return redirect('usuarios_login')
-        return render(request, 'usuarios/forgot.html', {'form': form})
-    form = SolicitudResetForm()
-    return render(request, 'usuarios/forgot.html', {'form': form})
-
-
-class SolicitudesPasswordListView(LoginRequiredMixin, AdminRequiredMixin, ListView):
-    model = SolicitudCambioPassword
-    template_name = 'usuarios/solicitudes_list.html'
-    context_object_name = 'solicitudes'
-    ordering = ['-fecha_solicitud']
+ 

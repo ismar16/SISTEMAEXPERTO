@@ -8,7 +8,7 @@
     <p class="text-muted small">Monitor de Órdenes de Compra y costos</p>
   </div>
   <div class="d-flex gap-2">
-    <a href="{% url 'reportes_compras_export' %}?dia={{ f_dia }}&desde={{ f_desde }}&hasta={{ f_hasta }}&q={{ f_q }}&proveedor={{ f_proveedor }}&estado={{ f_estado }}" class="btn btn-outline-success">
+    <a href="{% url 'reportes_compras_export' %}?dia={{ f_dia }}&desde={{ f_desde }}&hasta={{ f_hasta }}&q={{ f_q }}&proveedor={{ f_proveedor }}&estado={{ f_estado }}" class="btn btn-outline-success" hx-boost="false">
         <i class="bi bi-file-earmark-excel"></i> Exportar Excel
     </a>
   </div>

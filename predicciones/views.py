@@ -3,7 +3,7 @@ from django.shortcuts import render, redirect
 from django.utils import timezone
 from django.db.models import Q
 
-from .models import PronosticoDemanda, RiesgoStockout, RecomendacionCompra, ModeloProducto, ModeloNN
+from .models import PronosticoDemanda, RiesgoStockout, RecomendacionCompra, ModeloNN
 
 
 @login_required
@@ -11,15 +11,11 @@ def home(request):
     ahora = timezone.now().date()
     q = (request.GET.get('q') or '').strip()
     h = (request.GET.get('h') or '').strip()
-    origen = (request.GET.get('origen') or '').strip()
 
-    pronos_qs = PronosticoDemanda.objects.select_related('producto').filter(fecha=ahora)
+    pronos_qs = PronosticoDemanda.objects.select_related('producto').filter(fecha=ahora, modelo_id='nn_prod')
     if h in ['semana', 'mes', 'semestre']:
         pronos_qs = pronos_qs.filter(horizonte=h)
-    if origen == 'baseline':
-        pronos_qs = pronos_qs.filter(modelo_id='baseline_ma')
-    elif origen == 'nn':
-        pronos_qs = pronos_qs.filter(modelo_id='nn_prod')
+
     if q:
         pronos_qs = pronos_qs.filter(Q(producto__nombre__icontains=q) | Q(producto__sku__icontains=q))
     pronos = pronos_qs.order_by('-valor')[:50]
@@ -85,7 +81,6 @@ def home(request):
         'categorias_top': categorias_top,
         'f_q': q,
         'f_h': h,
-        'f_origen': origen,
     }
     return render(request, 'predicciones/home.html', context)
 
@@ -95,18 +90,13 @@ def forecast_view(request):
     ahora = timezone.now().date()
     q = (request.GET.get('q') or '').strip()
     h = (request.GET.get('h') or '').strip() or 'mes'
-    origen = (request.GET.get('origen') or '').strip() or 'nn'
 
-    qs = PronosticoDemanda.objects.select_related('producto').filter(fecha=ahora, horizonte=h)
-    if origen == 'baseline':
-        qs = qs.filter(modelo_id='baseline_ma')
-    elif origen == 'nn':
-        qs = qs.filter(modelo_id='nn_prod')
+    qs = PronosticoDemanda.objects.select_related('producto').filter(fecha=ahora, horizonte=h, modelo_id='nn_prod')
     if q:
         qs = qs.filter(Q(producto__nombre__icontains=q) | Q(producto__sku__icontains=q))
     pronos = qs.order_by('-valor')[:100]
 
-    context = {'pronosticos': pronos, 'f_q': q, 'f_h': h, 'f_origen': origen}
+    context = {'pronosticos': pronos, 'f_q': q, 'f_h': h}
     return render(request, 'predicciones/forecast.html', context)
 
 
@@ -166,49 +156,6 @@ def compras_view(request):
 
     context = {'recomendaciones': recom, 'f_q': q, 'f_h': h}
     return render(request, 'predicciones/compras.html', context)
-
-
-@login_required
-def compare(request):
-    q = (request.GET.get('q') or '').strip()
-    h = (request.GET.get('h') or '').strip() or 'mes'
-    export = (request.GET.get('export') or '').strip()
-
-    base_qs = PronosticoDemanda.objects.select_related('producto').filter(horizonte=h, modelo_id='baseline_ma')
-    nn_qs = PronosticoDemanda.objects.select_related('producto').filter(horizonte=h, modelo_id='nn_prod')
-    if q:
-        base_qs = base_qs.filter(Q(producto__nombre__icontains=q) | Q(producto__sku__icontains=q))
-        nn_qs = nn_qs.filter(Q(producto__nombre__icontains=q) | Q(producto__sku__icontains=q))
-
-    base_map = {p.producto_id: p for p in base_qs}
-    nn_map = {p.producto_id: p for p in nn_qs}
-    producto_ids = set(base_map.keys()) | set(nn_map.keys())
-
-    rows = []
-    for pid in producto_ids:
-        b = base_map.get(pid)
-        n = nn_map.get(pid)
-        nombre = getattr(getattr(b or n, 'producto', None), 'nombre', '')
-        bv = float(getattr(b, 'valor', 0) or 0)
-        nv = float(getattr(n, 'valor', 0) or 0)
-        delta = nv - bv
-        rows.append({'producto_id': pid, 'nombre': nombre, 'baseline': bv, 'nn': nv, 'delta': delta})
-
-    rows.sort(key=lambda x: abs(x['delta']), reverse=True)
-
-    if export == 'csv':
-        import csv
-        from django.http import HttpResponse
-        resp = HttpResponse(content_type='text/csv')
-        resp['Content-Disposition'] = f'attachment; filename="comparacion_{h}.csv"'
-        w = csv.writer(resp)
-        w.writerow(['Producto ID', 'Nombre', 'Baseline', 'NN', 'Delta'])
-        for r in rows:
-            w.writerow([r['producto_id'], r['nombre'], r['baseline'], r['nn'], r['delta']])
-        return resp
-
-    context = {'rows': rows, 'f_q': q, 'f_h': h}
-    return render(request, 'predicciones/compare.html', context)
 
 
 @login_required

@@ -19,6 +19,7 @@ class UsuarioCreateForm(forms.ModelForm):
     acceso_usuarios = forms.BooleanField(label='Gestión de Usuarios', required=False, initial=False)
     acceso_dashboard = forms.BooleanField(label='Dashboard', required=False, initial=True)
     acceso_experto = forms.BooleanField(label='Sistema Experto', required=False, initial=False)
+    acceso_reportes = forms.BooleanField(label='Reportes', required=False, initial=True)
 
     class Meta:
         model = User
@@ -36,6 +37,12 @@ class UsuarioCreateForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        username = (cleaned.get('username') or '').strip()
+        email = (cleaned.get('email') or '').strip().lower()
+        if username and User.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError('El nombre de usuario ya existe.')
+        if email and User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError('El correo ya está registrado.')
         p1 = cleaned.get('password1')
         p2 = cleaned.get('password2')
         if p1 or p2:
@@ -47,6 +54,7 @@ class UsuarioCreateForm(forms.ModelForm):
 
     def save(self, commit=True):
         user = super().save(commit=False)
+        user.email = (self.cleaned_data.get('email') or '').strip().lower()
         password = self.cleaned_data.get('password1')
         if password:
             user.set_password(password)
@@ -65,6 +73,7 @@ class UsuarioCreateForm(forms.ModelForm):
                     'acceso_usuarios': self.cleaned_data.get('acceso_usuarios'),
                     'acceso_dashboard': self.cleaned_data.get('acceso_dashboard'),
                     'acceso_experto': self.cleaned_data.get('acceso_experto'),
+                    'acceso_reportes': self.cleaned_data.get('acceso_reportes'),
                 }
             )
             # Ajuste automático según rol, si no lo definieron manualmente
@@ -74,6 +83,7 @@ class UsuarioCreateForm(forms.ModelForm):
                 perfil.acceso_compras = perfil.acceso_crm = perfil.acceso_usuarios = True
                 perfil.acceso_dashboard = True
                 perfil.acceso_experto = True
+                perfil.acceso_reportes = True
             elif rol == PerfilUsuario.Rol.VENDEDOR:
                 perfil.acceso_pos = perfil.acceso_crm = True
                 perfil.acceso_inventario = perfil.acceso_taller = perfil.acceso_compras = perfil.acceso_usuarios = False
@@ -84,7 +94,7 @@ class UsuarioCreateForm(forms.ModelForm):
                 perfil.acceso_pos = perfil.acceso_compras = perfil.acceso_crm = perfil.acceso_usuarios = False
                 perfil.acceso_dashboard = False
                 perfil.acceso_experto = False
-            perfil.save(update_fields=['acceso_inventario','acceso_pos','acceso_taller','acceso_compras','acceso_crm','acceso_usuarios','acceso_dashboard','acceso_experto'])
+            perfil.save(update_fields=['acceso_inventario','acceso_pos','acceso_taller','acceso_compras','acceso_crm','acceso_usuarios','acceso_dashboard','acceso_experto','acceso_reportes'])
         return user
 
 
@@ -101,6 +111,7 @@ class UsuarioUpdateForm(forms.ModelForm):
     acceso_usuarios = forms.BooleanField(label='Gestión de Usuarios', required=False)
     acceso_dashboard = forms.BooleanField(label='Dashboard', required=False)
     acceso_experto = forms.BooleanField(label='Sistema Experto', required=False)
+    acceso_reportes = forms.BooleanField(label='Reportes', required=False)
 
     class Meta:
         model = User
@@ -116,7 +127,7 @@ class UsuarioUpdateForm(forms.ModelForm):
         self.fields['password1'].widget.attrs.update({'class': 'form-control', 'placeholder': 'Nueva contraseña'})
         self.fields['password2'].widget.attrs.update({'class': 'form-control', 'placeholder': 'Confirmar contraseña'})
         self.fields['rol'].widget.attrs.update({'class': 'form-select'})
-        for k in ['activo','acceso_inventario','acceso_pos','acceso_taller','acceso_compras','acceso_crm','acceso_usuarios','acceso_dashboard','acceso_experto']:
+        for k in ['activo','acceso_inventario','acceso_pos','acceso_taller','acceso_compras','acceso_crm','acceso_usuarios','acceso_dashboard','acceso_experto','acceso_reportes']:
             self.fields[k].widget.attrs.update({'class': 'form-check-input'})
         # Inicializar rol/activo desde PerfilUsuario si existe
         try:
@@ -131,9 +142,10 @@ class UsuarioUpdateForm(forms.ModelForm):
             self.fields['acceso_usuarios'].initial = perfil.acceso_usuarios
             self.fields['acceso_dashboard'].initial = perfil.acceso_dashboard
             self.fields['acceso_experto'].initial = perfil.acceso_experto
+            self.fields['acceso_reportes'].initial = perfil.acceso_reportes
             if perfil.rol == PerfilUsuario.Rol.ADMIN and self.operator_user and self.user_instance == self.operator_user:
                 self.fields['rol'].widget.attrs['disabled'] = True
-                for k in ['activo','acceso_inventario','acceso_pos','acceso_taller','acceso_compras','acceso_crm','acceso_usuarios','acceso_dashboard','acceso_experto']:
+                for k in ['activo','acceso_inventario','acceso_pos','acceso_taller','acceso_compras','acceso_crm','acceso_usuarios','acceso_dashboard','acceso_experto','acceso_reportes']:
                     self.fields[k].widget.attrs['disabled'] = True
         except PerfilUsuario.DoesNotExist:
             self.fields['rol'].initial = PerfilUsuario.Rol.VENDEDOR
@@ -147,6 +159,13 @@ class UsuarioUpdateForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        email = (cleaned.get('email') or '').strip().lower()
+        if email:
+            qs = User.objects.filter(email__iexact=email)
+            if self.user_instance:
+                qs = qs.exclude(pk=self.user_instance.pk)
+            if qs.exists():
+                raise forms.ValidationError('El correo ya está registrado en otro usuario.')
         p1 = cleaned.get('password1')
         p2 = cleaned.get('password2')
         if p1 or p2:
@@ -158,6 +177,7 @@ class UsuarioUpdateForm(forms.ModelForm):
 
     def save(self, commit=True):
         user = super().save(commit=False)
+        user.email = (self.cleaned_data.get('email') or '').strip().lower()
         p1 = self.cleaned_data.get('password1')
         if p1:
             user.set_password(p1)
@@ -174,6 +194,7 @@ class UsuarioUpdateForm(forms.ModelForm):
             perfil.acceso_usuarios = self.cleaned_data.get('acceso_usuarios')
             perfil.acceso_dashboard = self.cleaned_data.get('acceso_dashboard')
             perfil.acceso_experto = self.cleaned_data.get('acceso_experto')
+            perfil.acceso_reportes = self.cleaned_data.get('acceso_reportes')
             if perfil.rol == PerfilUsuario.Rol.ADMIN and self.operator_user and self.user_instance == self.operator_user:
                 perfil.activo = True
                 perfil.acceso_inventario = True
@@ -184,7 +205,8 @@ class UsuarioUpdateForm(forms.ModelForm):
                 perfil.acceso_usuarios = True
                 perfil.acceso_dashboard = True
                 perfil.acceso_experto = True
-            perfil.save(update_fields=['rol','activo','acceso_inventario','acceso_pos','acceso_taller','acceso_compras','acceso_crm','acceso_usuarios','acceso_dashboard','acceso_experto'])
+                perfil.acceso_reportes = True
+            perfil.save(update_fields=['rol','activo','acceso_inventario','acceso_pos','acceso_taller','acceso_compras','acceso_crm','acceso_usuarios','acceso_dashboard','acceso_experto','acceso_reportes'])
         return user
 
 
@@ -206,6 +228,15 @@ class PerfilPropioForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        email = (cleaned.get('email') or '').strip().lower()
+        if email:
+            from django.contrib.auth import get_user_model
+            UserLocal = get_user_model()
+            qs = UserLocal.objects.filter(email__iexact=email)
+            if self.instance and getattr(self.instance, 'pk', None):
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise forms.ValidationError('El correo ya está registrado en otro usuario.')
         p1 = cleaned.get('password1')
         p2 = cleaned.get('password2')
         if p1 or p2:
@@ -217,6 +248,7 @@ class PerfilPropioForm(forms.ModelForm):
 
     def save(self, commit=True):
         user = super().save(commit=False)
+        user.email = (self.cleaned_data.get('email') or '').strip().lower()
         p1 = self.cleaned_data.get('password1')
         if p1:
             user.set_password(p1)

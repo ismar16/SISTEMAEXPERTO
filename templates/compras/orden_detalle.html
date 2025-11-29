@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Ver Compra #{{ object.id }}{% endblock %}
+{% block content %}
+<div class="container py-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Compra <span class="text-primary">#{{ object.id }}</span></h4>
+    <span class="badge text-bg-success">Pagada</span>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-bold">Proveedor</div>
+        <div class="card-body">
+          <div class="mb-2"><span class="text-muted small">Nombre</span><div>{{ object.proveedor }}</div></div>
+          <div class="mb-2"><span class="text-muted small">Estado</span><div>{{ object.get_estado_display }}</div></div>
+          <div class="mb-2"><span class="text-muted small">Notas</span><div>{{ object.notas|default:'—' }}</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-bold">Items</div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-sm mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Producto</th>
+                  <th class="text-center">Cant.</th>
+                  <th class="text-end">Costo</th>
+                  <th class="text-end">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for it in object.items.all %}
+                <tr>
+                  <td>{{ it.producto.nombre }}</td>
+                  <td class="text-center">{{ it.cantidad }}</td>
+                  <td class="text-end">C$ {{ it.costo_unitario }}</td>
+                  <td class="text-end">C$ {{ it.total_costo }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-muted">Sin items</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card-footer bg-white">
+          <div class="d-flex justify-content-end gap-3">
+            <div><small class="text-muted">Subtotal</small><div class="text-end">C$ {{ object.subtotal }}</div></div>
+            <div><small class="text-muted">Impuestos</small><div class="text-end">C$ {{ object.impuestos }}</div></div>
+            <div><small class="text-muted">Total</small><div class="text-end fw-bold">C$ {{ object.total }}</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow mt-3">
+    <div class="card-body">
+      <div id="ocToolbar"
+           class="d-flex gap-2 justify-content-between flex-wrap"
+           hx-get="{% url 'compras_orden_toolbar' object.id %}"
+           hx-trigger="load"
+           hx-target="#ocToolbar"
+           hx-swap="innerHTML"
+           data-order-id="{{ object.id }}">
+        {% include 'compras/orden_toolbar.html' %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

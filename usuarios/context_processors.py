@@ -9,7 +9,7 @@ def permisos(request):
     accesos = { 
         'inventario': False,
         'pos': False,
-        'taller': True,
+        'taller': False,
         'compras': False,
         'crm': False,
         'usuarios': False,
@@ -28,6 +28,7 @@ def permisos(request):
                 'usuarios': getattr(perfil, 'acceso_usuarios', False),
                 'dashboard': getattr(perfil, 'acceso_dashboard', False) or getattr(perfil, 'rol', '') == PerfilUsuario.Rol.ADMIN,
                 'experto': getattr(perfil, 'acceso_experto', False) or getattr(perfil, 'rol', '') == PerfilUsuario.Rol.ADMIN,
+                'reportes': getattr(perfil, 'acceso_reportes', True),
             }
         except PerfilUsuario.DoesNotExist:
             perfil = None

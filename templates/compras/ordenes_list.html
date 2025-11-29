@@ -6,7 +6,7 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h2 class="mb-0">{% trans "Órdenes de Compra" %}</h2>
   <div class="d-flex gap-2">
-    <a href="{% url 'compras_ordenes_exportar' %}?estado={{ request.GET.estado }}&q={{ request.GET.q }}" class="btn btn-outline-primary">{% trans "Exportar CSV" %}</a>
+    <a href="{% url 'compras_ordenes_exportar' %}?estado={{ request.GET.estado }}&q={{ request.GET.q }}" class="btn btn-outline-primary" hx-boost="false">{% trans "Exportar CSV" %}</a>
     <a href="{% url 'compras_orden_nueva' %}" class="btn btn-success">{% trans "Nueva orden" %}</a>
     <a href="{% url 'compras_ordenes' %}?origen=taller" class="btn btn-outline-secondary">{% trans "Generadas por Taller" %}</a>
   </div>

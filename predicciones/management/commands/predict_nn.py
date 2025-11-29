@@ -97,7 +97,7 @@ class Command(BaseCommand):
             precio = float(getattr(prod, "precio_venta_sugerido", 0) or 0)
             price_norm = float(precio) / 1000.0
             dow_sin, dow_cos, mon_sin, mon_cos, weekend = _calendar_features(inicio, dias)
-            stock_ok = _stock_available_series(pid, inicio, dias)
+            stock_ok = [1.0 for _ in range(dias)]
             for hname, _ in hmap.items():
                 rec = ModeloNN.objects.filter(producto_id=pid, horizonte=hname).first()
                 if not rec:
